@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#eaddf0">
     <title>Sign up | Fittau</title>
-    <link rel="stylesheet" href="../static/style.css?v=15">
-    <script src="../static/page-transition.js?v=3" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=17) }}">
+    <script src="{{ url_for('static', filename='page-transition.js', v=4) }}" defer></script>
 </head>
 <body>
     <header class="site-header">
-        <a class="header-home" href="/">Home</a>
+        <a class="header-home" href="{{ url_for('home') }}">Home</a>
         <nav class="header-actions" aria-label="Account">
-            <a class="header-login" href="login.html">Log in</a>
+            <a class="header-login" href="{{ url_for('login') }}">Log in</a>
         </nav>
     </header>
 
@@ -21,12 +21,12 @@
             <p class="eyebrow">Join the Fittau community</p>
             <h1 class="auth-title" id="register-heading">Create an account</h1>
             <p class="auth-description">
-                Your account will be ready once an administrator approves it.
+                You can log in right away to view your profile. Membership purchases unlock once an administrator approves your account.
             </p>
 
             <p id="register-message" class="form-message" role="status" aria-live="polite" hidden></p>
 
-            <form class="auth-form" method="post" action="/register">
+            <form class="auth-form" method="post" action="{{ url_for('register') }}">
                 <div class="form-field">
                     <label for="id-number">ID number</label>
                     <input
@@ -61,6 +61,18 @@
                         required
                     >
                     <span class="field-hint">Use at least 8 characters.</span>
+                </div>
+                <div class="form-field">
+                    <label for="phone-number">Phone number</label>
+                    <input
+                        id="phone-number"
+                        name="phone_number"
+                        type="tel"
+                        placeholder="e.g. 050-1234567"
+                        autocomplete="tel"
+                        maxlength="32"
+                        required
+                    >
                 </div>
                 <div class="form-field">
                     <label for="birthdate">Birthdate</label>
@@ -130,7 +142,7 @@
             </form>
 
             <p class="auth-switch">
-                Already registered? <a href="login.html">Log in</a>
+                Already registered? <a href="{{ url_for('login') }}">Log in</a>
             </p>
         </section>
     </main>
@@ -139,7 +151,7 @@
         const registerMessage = document.getElementById("register-message");
         const notices = {
             account_created: {
-                text: "Your account has been created and is awaiting administrator approval.",
+                text: "Your account has been created and is awaiting administrator approval. You can log in now to view your profile.",
                 style: "form-success"
             },
             account_exists: {
@@ -160,6 +172,10 @@
             },
             invalid_id: {
                 text: "The ID number must be 32 characters or fewer.",
+                style: "form-error"
+            },
+            invalid_phone: {
+                text: "Enter a valid phone number (7 to 15 digits).",
                 style: "form-error"
             },
             password_too_short: {

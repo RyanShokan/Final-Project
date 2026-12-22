@@ -3,11 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Title</title>
-    <link rel="stylesheet" href="../../static/style.css?v=15">
-    <script src="../../static/page-transition.js?v=3" defer></script>
+    <meta name="theme-color" content="#eaddf0">
+    <title>Purchase Membership | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=17) }}">
+    <script src="{{ url_for('static', filename='page-transition.js', v=4) }}" defer></script>
 </head>
 <body>
+    <header class="site-header">
+        <a class="header-home" href="{{ url_for('home') }}">Home</a>
+        <nav class="header-actions" aria-label="Account">
+            <a class="header-profile" href="{{ url_for('trainee_profile') }}">Profile</a>
+            <form class="header-logout-form" method="post" action="{{ url_for('logout') }}">
+                <button class="header-logout" type="submit">Log out</button>
+            </form>
+        </nav>
+    </header>
 
+    <main class="auth-main">
+        <section class="auth-panel" aria-labelledby="purchase-heading">
+            <p class="eyebrow">Membership</p>
+            <h1 class="auth-title" id="purchase-heading">Purchase or Renew</h1>
+            <p class="auth-description">
+                Your account is approved for membership purchases. Current effective status:
+                <strong>{{ membership.effective_status }}</strong>.
+            </p>
+            <p class="helper-note">{{ membership.status_note }}</p>
+            <div class="profile-inline-actions">
+                <a class="button button-secondary" href="{{ url_for('trainee_profile') }}">Back to profile</a>
+            </div>
+        </section>
+    </main>
 </body>
 </html>

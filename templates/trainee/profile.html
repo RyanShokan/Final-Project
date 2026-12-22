@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eaddf0">
+    <title>{{ 'Admin Console | Fittau' if is_admin else 'Profile | Fittau' }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=17) }}">
+    <script src="{{ url_for('static', filename='page-transition.js', v=4) }}" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <a class="header-home" href="{{ url_for('home') }}">Home</a>
+        <nav class="header-actions" aria-label="Account">
+            {% if is_admin %}
+                <span class="role-badge" aria-label="Administrator account">Admin</span>
+            {% endif %}
+            <a class="header-profile is-current" href="{{ url_for('trainee_profile') }}" aria-current="page">Profile</a>
+            <form class="header-logout-form" method="post" action="{{ url_for('logout') }}">
+                <button class="header-logout" type="submit">Log out</button>
+            </form>
+        </nav>
+    </header>
+
+    <main class="profile-main">
+        {% if is_admin and admin_data %}
+            <section class="profile-intro admin-intro" aria-labelledby="admin-heading">
+                <div>
+                    <p class="eyebrow">Administrator Console</p>
+                    <h1 class="profile-title" id="admin-heading">{{ profile.full_name }}</h1>
+                    <p class="profile-subtitle">
+                        Approve pending trainee accounts, manage studio trainers and their certifications, assign workouts, and maintain the special trainings catalog.
+                    </p>
+                </div>
+                <div class="admin-intro-actions">
+                    <a class="button button-secondary button-compact" href="{{ url_for('change_password') }}">Change password</a>
+                </div>
+            </section>
+
+            <nav class="admin-summary-bar" aria-label="Admin sections">
+                <a class="summary-chip" href="#pending-users">
+                    <span class="summary-chip-value">{{ admin_data.pending_users|length }}</span>
+                    <span class="summary-chip-label">Pending approvals</span>
+                </a>
+                <a class="summary-chip" href="#trainers">
+                    <span class="summary-chip-value">{{ admin_data.active_trainers|length }}</span>
+                    <span class="summary-chip-label">Active trainers</span>
+                </a>
+                <a class="summary-chip" href="#workout-assignments">
+                    <span class="summary-chip-value">{{ admin_data.upcoming_workouts|length }}</span>
+                    <span class="summary-chip-label">Upcoming workouts</span>
+                </a>
+                <a class="summary-chip" href="#special-trainings">
+                    <span class="summary-chip-value">{{ admin_data.special_trainings|length }}</span>
+                    <span class="summary-chip-label">Special trainings</span>
+                </a>
+            </nav>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack" aria-live="polite">
+                        {% for category, message in messages %}
+                            <p class="form-message {{ 'form-success' if category == 'success' else 'form-error' }}" role="{{ 'status' if category == 'success' else 'alert' }}">
+                                {{ message }}
+                            </p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="admin-sections">
+                <section class="profile-card" id="pending-users" aria-labelledby="pending-users-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Trainee onboarding</p>
+                            <h2 id="pending-users-heading">Users Awaiting Approval</h2>
+                        </div>
+                        <span class="status-badge {{ 'status-pending' if admin_data.pending_users else 'status-approved' }}">
+                            {{ admin_data.pending_users|length }} pending · {{ admin_data.approved_trainee_count }} approved
+                        </span>
+                    </div>
+
+                    {% if admin_data.pending_users %}
+                        <div class="admin-list">
+                            {% for pending in admin_data.pending_users %}
+                                <article class="admin-item">
+                                    <div class="admin-item-main">
+                                        <div class="admin-item-title-row">
+                                            <h3>{{ pending.full_name }}</h3>
+                                            <span class="status-badge {{ 'status-approved' if pending.health_declaration_signed else 'status-inactive' }}">
+                                                {{ 'Health declaration: Signed' if pending.health_declaration_signed else 'Health declaration: Not signed' }}
+                                            </span>
+                                        </div>
+                                        <dl class="admin-meta-grid">
+                                            <div>
+                                                <dt>National ID</dt>
+                                                <dd>{{ pending.id_number }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Email</dt>
+                                                <dd>{{ pending.email }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Phone</dt>
+                                                <dd>{{ pending.phone_number }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Registered</dt>
+                                                <dd>{{ pending.registration_date }}</dd>
+                                            </div>
+                                        </dl>
+                                    </div>
+                                    <div class="admin-item-actions">
+                                        <form method="post" action="{{ url_for('admin_approve_user', user_id=pending.id) }}">
+                                            <button class="button button-primary button-compact" type="submit">Approve</button>
+                                        </form>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-purchase-note">
+                            There are no pending trainee accounts awaiting approval right now.
+                        </p>
+                    {% endif %}
+                </section>
+
+                <section class="profile-card" id="trainers" aria-labelledby="trainers-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Coaching staff</p>
+                            <h2 id="trainers-heading">Trainers &amp; Certifications</h2>
+                        </div>
+                        <span class="readonly-pill">
+                            {{ admin_data.active_trainers|length }} active{% if admin_data.removed_trainers %} · {{ admin_data.removed_trainers|length }} removed{% endif %}
+                        </span>
+                    </div>
+
+                    <div class="admin-subpanel">
+                        <h3>Add a new trainer</h3>
+                        <form class="admin-form" method="post" action="{{ url_for('admin_add_trainer') }}">
+                            <div class="admin-form-grid">
+                                <div class="form-field">
+                                    <label for="trainer-id-number">National ID</label>
+                                    <input id="trainer-id-number" name="id_number" type="text" inputmode="numeric" maxlength="32" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="trainer-first-name">First name</label>
+                                    <input id="trainer-first-name" name="first_name" type="text" maxlength="100" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="trainer-last-name">Last name</label>
+                                    <input id="trainer-last-name" name="last_name" type="text" maxlength="100" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="trainer-birthdate">Date of birth</label>
+                                    <input id="trainer-birthdate" name="birthdate" type="date" max="{{ admin_data.today_iso }}" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="trainer-phone">Phone number</label>
+                                    <input id="trainer-phone" name="phone_number" type="tel" placeholder="e.g. 050-1234567" maxlength="32" required>
+                                </div>
+                            </div>
+
+                            {% if admin_data.special_trainings %}
+                                <fieldset class="cert-fieldset">
+                                    <legend>Special training certifications (optional)</legend>
+                                    <div class="cert-checkbox-grid">
+                                        {% for training in admin_data.special_trainings %}
+                                            <label class="cert-checkbox">
+                                                <input type="checkbox" name="certification_ids" value="{{ training.id }}">
+                                                <span>{{ training.name }}</span>
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                </fieldset>
+                            {% else %}
+                                <p class="field-hint">
+                                    Add special trainings to the catalog below to assign certifications.
+                                </p>
+                            {% endif %}
+
+                            <div class="admin-form-footer">
+                                <button class="button button-primary button-compact" type="submit">Add trainer</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="admin-subblock">
+                        <h3>Active trainers</h3>
+                        {% if admin_data.active_trainers %}
+                            <div class="admin-list">
+                                {% for trainer in admin_data.active_trainers %}
+                                    <article class="admin-item admin-item-stacked">
+                                        <div class="admin-item-top">
+                                            <div class="admin-item-main">
+                                                <div class="admin-item-title-row">
+                                                    <h4>{{ trainer.full_name }}</h4>
+                                                    <span class="status-badge status-approved">Active</span>
+                                                    <span class="readonly-pill">{{ trainer.upcoming_workouts_count }} upcoming</span>
+                                                </div>
+                                                <dl class="admin-meta-grid">
+                                                    <div>
+                                                        <dt>National ID</dt>
+                                                        <dd>{{ trainer.id_number }}</dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt>Phone</dt>
+                                                        <dd>{{ trainer.phone_number }}</dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt>Birthdate</dt>
+                                                        <dd>{{ trainer.birthdate }}</dd>
+                                                    </div>
+                                                    <div>
+                                                        <dt>Certifications</dt>
+                                                        <dd>
+                                                            {% if trainer.certifications %}
+                                                                <span class="cert-pill-list">
+                                                                    {% for cert in trainer.certifications %}
+                                                                        <span class="cert-pill">{{ cert.name }}</span>
+                                                                    {% endfor %}
+                                                                </span>
+                                                            {% else %}
+                                                                Regular workouts only
+                                                            {% endif %}
+                                                        </dd>
+                                                    </div>
+                                                </dl>
+                                            </div>
+                                            <div class="admin-item-actions">
+                                                <form method="post" action="{{ url_for('admin_remove_trainer', trainer_id=trainer.id) }}">
+                                                    <button class="button button-danger button-compact" type="submit">Remove trainer</button>
+                                                </form>
+                                            </div>
+                                        </div>
+
+                                        {% if admin_data.special_trainings %}
+                                            <details class="inline-drawer">
+                                                <summary>Update certifications</summary>
+                                                <form class="cert-update-form" method="post" action="{{ url_for('admin_update_trainer_certifications', trainer_id=trainer.id) }}">
+                                                    <div class="cert-checkbox-grid">
+                                                        {% for training in admin_data.special_trainings %}
+                                                            <label class="cert-checkbox">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    name="certification_ids"
+                                                                    value="{{ training.id }}"
+                                                                    {% if training.id in trainer.certification_ids %}checked{% endif %}
+                                                                >
+                                                                <span>{{ training.name }}</span>
+                                                            </label>
+                                                        {% endfor %}
+                                                    </div>
+                                                    <div class="admin-form-footer">
+                                                        <button class="button button-secondary button-compact" type="submit">Save certifications</button>
+                                                    </div>
+                                                </form>
+                                            </details>
+                                        {% endif %}
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="empty-purchase-note">No active trainers yet. Add a trainer above to begin scheduling.</p>
+                        {% endif %}
+                    </div>
+
+                    {% if admin_data.removed_trainers %}
+                        <div class="admin-subblock">
+                            <h3>Removed trainers (history preserved)</h3>
+                            <div class="admin-list">
+                                {% for trainer in admin_data.removed_trainers %}
+                                    <article class="admin-item admin-item-muted">
+                                        <div class="admin-item-main">
+                                            <div class="admin-item-title-row">
+                                                <h4>{{ trainer.full_name }}</h4>
+                                                <span class="status-badge status-inactive">Removed on {{ trainer.removal_date }}</span>
+                                            </div>
+                                            <dl class="admin-meta-grid">
+                                                <div>
+                                                    <dt>National ID</dt>
+                                                    <dd>{{ trainer.id_number }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Phone</dt>
+                                                    <dd>{{ trainer.phone_number }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Birthdate</dt>
+                                                    <dd>{{ trainer.birthdate }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Upcoming workouts</dt>
+                                                    <dd>{{ trainer.upcoming_workouts_count }}</dd>
+                                                </div>
+                                            </dl>
+                                        </div>
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </section>
+
+                <section class="profile-card" id="workout-assignments" aria-labelledby="workout-assignments-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Weekly schedule</p>
+                            <h2 id="workout-assignments-heading">Assign Trainers to Workout Slots</h2>
+                        </div>
+                        <span class="readonly-pill">{{ admin_data.upcoming_workouts|length }} upcoming</span>
+                    </div>
+
+                    <div class="admin-subpanel">
+                        <h3>Schedule &amp; assign a trainer</h3>
+                        {% if admin_data.active_trainers %}
+                            <form class="admin-form" id="assign-workout-form" method="post" action="{{ url_for('admin_assign_workout') }}">
+                                <div class="admin-form-grid">
+                                    <div class="form-field">
+                                        <label for="workout-date">Workout date</label>
+                                        <input
+                                            id="workout-date"
+                                            name="workout_date"
+                                            type="date"
+                                            min="{{ admin_data.today_iso }}"
+                                            value="{{ admin_data.today_iso }}"
+                                            required
+                                        >
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="slot-select">Fixed weekly slot</label>
+                                        <select id="slot-select" name="slot_id" required>
+                                            <option value="">Choose a slot</option>
+                                            {% for slot in admin_data.weekly_slots %}
+                                                <option
+                                                    value="{{ slot.id }}"
+                                                    data-day-of-week="{{ slot.day_of_week }}"
+                                                    data-workout-type="{{ slot.workout_type }}"
+                                                >
+                                                    {{ slot.day_name }} · {{ slot.start_time }}–{{ slot.end_time }} ({{ 'Special' if slot.workout_type == 'special' else 'Regular' }})
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="form-field" id="special-training-field" hidden>
+                                        <label for="special-training-select">Special training type</label>
+                                        <select id="special-training-select" name="special_training_id">
+                                            <option value="">Choose a special training</option>
+                                            {% for training in admin_data.special_trainings %}
+                                                <option value="{{ training.id }}">
+                                                    {{ training.name }} (Difficulty {{ training.difficulty }}/5 · {{ training.certified_active_count }} certified)
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="trainer-select">Active trainer</label>
+                                        <select id="trainer-select" name="trainer_id" required>
+                                            <option value="">Choose a trainer</option>
+                                            {% for trainer in admin_data.active_trainers %}
+                                                <option
+                                                    value="{{ trainer.id }}"
+                                                    data-cert-ids="{{ trainer.certification_ids_csv }}"
+                                                >
+                                                    {{ trainer.full_name }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                <p class="field-hint" id="assignment-hint">
+                                    Regular slots accept any active trainer. Monday &amp; Wednesday special slots require a certified active trainer.
+                                </p>
+                                <div class="admin-form-footer">
+                                    <button class="button button-primary button-compact" type="submit">Assign trainer</button>
+                                </div>
+                            </form>
+                        {% else %}
+                            <p class="empty-purchase-note">
+                                Add at least one active trainer before assigning workouts.
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div class="admin-subblock">
+                        <h3>Upcoming assigned workouts</h3>
+                        {% if admin_data.upcoming_workouts %}
+                            <div class="admin-list">
+                                {% for workout in admin_data.upcoming_workouts %}
+                                    <article class="admin-item">
+                                        <div class="admin-item-main">
+                                            <div class="admin-item-title-row">
+                                                <h4>
+                                                    {{ workout.day_name }}, {{ workout.workout_date }} · {{ workout.time_range }}
+                                                </h4>
+                                                <span class="status-badge {{ 'status-pending' if workout.workout_type == 'special' else 'status-approved' }}">
+                                                    {% if workout.workout_type == 'special' %}
+                                                        Special: {{ workout.special_training_name }} (Lv {{ workout.special_training_difficulty }})
+                                                    {% else %}
+                                                        Regular workout
+                                                    {% endif %}
+                                                </span>
+                                            </div>
+                                            <dl class="admin-meta-grid">
+                                                <div>
+                                                    <dt>Assigned trainer</dt>
+                                                    <dd>
+                                                        {{ workout.trainer_name }}
+                                                        {% if workout.trainer_removed %}
+                                                            <span class="detail-meta">(Removed — consider replacing)</span>
+                                                        {% endif %}
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt>Scheduled by</dt>
+                                                    <dd>{{ workout.assigned_by }}</dd>
+                                                </div>
+                                            </dl>
+                                        </div>
+                                        <div class="admin-item-actions">
+                                            {% if workout.eligible_trainers %}
+                                                <form class="inline-replace-form" method="post" action="{{ url_for('admin_replace_workout_trainer', workout_id=workout.id) }}">
+                                                    <select name="trainer_id" aria-label="Replacement trainer" required>
+                                                        {% for candidate in workout.eligible_trainers %}
+                                                            <option value="{{ candidate.id }}" {% if candidate.id == workout.trainer_id %}selected{% endif %}>
+                                                                {{ candidate.full_name }}
+                                                            </option>
+                                                        {% endfor %}
+                                                    </select>
+                                                    <button class="button button-secondary button-compact" type="submit">Replace</button>
+                                                </form>
+                                            {% else %}
+                                                <span class="field-hint">No eligible active trainers</span>
+                                            {% endif %}
+                                        </div>
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="empty-purchase-note">No upcoming workouts scheduled yet.</p>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <section class="profile-card" id="special-trainings" aria-labelledby="special-trainings-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Specialty catalog</p>
+                            <h2 id="special-trainings-heading">Special Trainings Catalog</h2>
+                        </div>
+                        <span class="readonly-pill">{{ admin_data.special_trainings|length }} types</span>
+                    </div>
+
+                    <div class="admin-subpanel">
+                        <h3>Add a new special training</h3>
+                        <form class="admin-form" method="post" action="{{ url_for('admin_add_special_training') }}">
+                            <div class="admin-form-grid">
+                                <div class="form-field">
+                                    <label for="new-training-name">Training name</label>
+                                    <input id="new-training-name" name="name" type="text" placeholder="e.g. Dressage Precision" maxlength="100" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="new-training-difficulty">Difficulty (1–5)</label>
+                                    <input id="new-training-difficulty" name="difficulty" type="number" min="1" max="5" value="3" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="new-training-capacity">Max participants (1–20)</label>
+                                    <input id="new-training-capacity" name="max_participants" type="number" min="1" max="20" value="12" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="new-training-price">Registration price (₪)</label>
+                                    <input id="new-training-price" name="price" type="number" min="0" step="0.01" value="80.00" required>
+                                </div>
+                            </div>
+                            <div class="admin-form-footer">
+                                <button class="button button-primary button-compact" type="submit">Add to catalog</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="admin-subblock">
+                        <h3>Manage existing special trainings</h3>
+                        {% if admin_data.special_trainings %}
+                            <div class="admin-list">
+                                {% for training in admin_data.special_trainings %}
+                                    <article class="admin-item admin-item-stacked">
+                                        <div class="admin-item-title-row">
+                                            <h4>{{ training.name }}</h4>
+                                            <span class="readonly-pill">
+                                                {{ training.certified_active_count }} certified active {{ 'trainer' if training.certified_active_count == 1 else 'trainers' }}
+                                            </span>
+                                        </div>
+                                        <form class="admin-form" method="post" action="{{ url_for('admin_update_special_training', training_id=training.id) }}">
+                                            <div class="admin-form-grid">
+                                                <div class="form-field">
+                                                    <label for="training-name-{{ training.id }}">Name</label>
+                                                    <input
+                                                        id="training-name-{{ training.id }}"
+                                                        name="name"
+                                                        type="text"
+                                                        maxlength="100"
+                                                        value="{{ training.name }}"
+                                                        required
+                                                    >
+                                                </div>
+                                                <div class="form-field">
+                                                    <label for="training-difficulty-{{ training.id }}">Difficulty (1–5)</label>
+                                                    <input
+                                                        id="training-difficulty-{{ training.id }}"
+                                                        name="difficulty"
+                                                        type="number"
+                                                        min="1"
+                                                        max="5"
+                                                        value="{{ training.difficulty }}"
+                                                        required
+                                                    >
+                                                </div>
+                                                <div class="form-field">
+                                                    <label for="training-capacity-{{ training.id }}">Max participants (1–20)</label>
+                                                    <input
+                                                        id="training-capacity-{{ training.id }}"
+                                                        name="max_participants"
+                                                        type="number"
+                                                        min="1"
+                                                        max="20"
+                                                        value="{{ training.max_participants }}"
+                                                        required
+                                                    >
+                                                </div>
+                                                <div class="form-field">
+                                                    <label for="training-price-{{ training.id }}">Price (₪)</label>
+                                                    <input
+                                                        id="training-price-{{ training.id }}"
+                                                        name="price"
+                                                        type="number"
+                                                        min="0"
+                                                        step="0.01"
+                                                        value="{{ training.price_input }}"
+                                                        required
+                                                    >
+                                                </div>
+                                            </div>
+                                            <div class="admin-form-footer">
+                                                <button class="button button-secondary button-compact" type="submit">Update training</button>
+                                            </div>
+                                        </form>
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="empty-purchase-note">
+                                No special trainings in the catalog yet. Add your first specialty session above.
+                            </p>
+                        {% endif %}
+                    </div>
+                </section>
+            </div>
+
+            <script>
+                (() => {
+                    const dateInput = document.getElementById("workout-date");
+                    const slotSelect = document.getElementById("slot-select");
+                    const specialField = document.getElementById("special-training-field");
+                    const specialSelect = document.getElementById("special-training-select");
+                    const trainerSelect = document.getElementById("trainer-select");
+                    const assignmentHint = document.getElementById("assignment-hint");
+                    if (!dateInput || !slotSelect || !specialField || !specialSelect || !trainerSelect) {
+                        return;
+                    }
+
+                    function getSelectedDayOfWeek() {
+                        if (!dateInput.value) {
+                            return null;
+                        }
+                        const parts = dateInput.value.split("-").map(Number);
+                        if (parts.length !== 3 || parts.some(Number.isNaN)) {
+                            return null;
+                        }
+                        return new Date(parts[0], parts[1] - 1, parts[2]).getDay();
+                    }
+
+                    function syncTrainerOptions() {
+                        const selectedSlot = slotSelect.options[slotSelect.selectedIndex];
+                        const isSpecial = selectedSlot && selectedSlot.dataset.workoutType === "special";
+                        const requiredTrainingId = isSpecial ? specialSelect.value : "";
+                        let eligibleCount = 0;
+
+                        Array.from(trainerSelect.options).forEach((option) => {
+                            if (!option.value) {
+                                return;
+                            }
+                            if (!isSpecial || !requiredTrainingId) {
+                                option.disabled = false;
+                                option.hidden = false;
+                                eligibleCount += 1;
+                                return;
+                            }
+                            const certIds = (option.dataset.certIds || "").split(",").filter(Boolean);
+                            const eligible = certIds.includes(requiredTrainingId);
+                            option.disabled = !eligible;
+                            option.hidden = !eligible;
+                            if (eligible) {
+                                eligibleCount += 1;
+                            }
+                        });
+
+                        if (trainerSelect.selectedIndex > 0 && trainerSelect.options[trainerSelect.selectedIndex].disabled) {
+                            trainerSelect.value = "";
+                        }
+
+                        if (assignmentHint) {
+                            if (isSpecial && requiredTrainingId && eligibleCount === 0) {
+                                assignmentHint.textContent = "No active trainer is certified for this special training yet. Certify a trainer first.";
+                            } else if (isSpecial) {
+                                assignmentHint.textContent = "Only active trainers certified for the selected special training can be assigned.";
+                            } else {
+                                assignmentHint.textContent = "Regular slots accept any active trainer. Monday & Wednesday special slots require a certified active trainer.";
+                            }
+                        }
+                    }
+
+                    function syncSpecialField() {
+                        const selectedSlot = slotSelect.options[slotSelect.selectedIndex];
+                        const isSpecial = Boolean(selectedSlot && selectedSlot.dataset.workoutType === "special");
+                        specialField.hidden = !isSpecial;
+                        specialSelect.required = isSpecial;
+                        if (!isSpecial) {
+                            specialSelect.value = "";
+                        }
+                        syncTrainerOptions();
+                    }
+
+                    function syncSlotsForDate() {
+                        const weekday = getSelectedDayOfWeek();
+                        let firstMatchingValue = "";
+
+                        Array.from(slotSelect.options).forEach((option) => {
+                            if (!option.value) {
+                                return;
+                            }
+                            const matches = weekday === null || Number(option.dataset.dayOfWeek) === weekday;
+                            option.disabled = !matches;
+                            option.hidden = !matches;
+                            if (matches && !firstMatchingValue) {
+                                firstMatchingValue = option.value;
+                            }
+                        });
+
+                        const currentOption = slotSelect.options[slotSelect.selectedIndex];
+                        if (!currentOption || !currentOption.value || currentOption.disabled) {
+                            slotSelect.value = firstMatchingValue;
+                        }
+                        syncSpecialField();
+                    }
+
+                    dateInput.addEventListener("change", syncSlotsForDate);
+                    slotSelect.addEventListener("change", syncSpecialField);
+                    specialSelect.addEventListener("change", syncTrainerOptions);
+                    syncSlotsForDate();
+                })();
+            </script>
+        {% else %}
+            <section class="profile-intro" aria-labelledby="profile-heading">
+                <p class="eyebrow">Trainee Account</p>
+                <h1 class="profile-title" id="profile-heading">{{ profile.full_name }}</h1>
+                <p class="profile-subtitle">
+                    Review your registration details, account approval status, health declaration, and membership coverage.
+                </p>
+            </section>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack" aria-live="polite">
+                        {% for category, message in messages %}
+                            <p class="form-message {{ 'form-success' if category == 'success' else 'form-error' }}" role="{{ 'status' if category == 'success' else 'alert' }}">
+                                {{ message }}
+                            </p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="profile-grid">
+                <section class="profile-card profile-card-wide" aria-labelledby="identity-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Read-only details</p>
+                            <h2 id="identity-heading">Identity &amp; Contact Details</h2>
+                        </div>
+                        <span class="readonly-pill">Read-only</span>
+                    </div>
+
+                    <dl class="detail-list">
+                        <div class="detail-row">
+                            <dt>Full name</dt>
+                            <dd>{{ profile.full_name }}</dd>
+                        </div>
+                        <div class="detail-row">
+                            <dt>
+                                National ID
+                                <span class="detail-meta">Read-only</span>
+                            </dt>
+                            <dd>{{ profile.id_number }}</dd>
+                        </div>
+                        <div class="detail-row">
+                            <dt>
+                                Email address
+                                <span class="detail-meta">Unique login identifier · Read-only</span>
+                            </dt>
+                            <dd>{{ profile.email }}</dd>
+                        </div>
+                        <div class="detail-row">
+                            <dt>Phone number</dt>
+                            <dd>
+                                {% if profile.phone_numbers|length > 1 %}
+                                    <ul class="phone-list">
+                                        {% for phone in profile.phone_numbers %}
+                                            <li>{{ phone }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% elif profile.phone_numbers|length == 1 %}
+                                    {{ profile.phone_numbers[0] }}
+                                {% else %}
+                                    Not provided
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div class="detail-row">
+                            <dt>Date of birth</dt>
+                            <dd>{{ profile.birthdate }}</dd>
+                        </div>
+                        <div class="detail-row">
+                            <dt>Residential address</dt>
+                            <dd>{{ profile.address }}</dd>
+                        </div>
+                        <div class="detail-row">
+                            <dt>Registration date</dt>
+                            <dd>{{ profile.registration_date }}</dd>
+                        </div>
+                        <div class="detail-row detail-row-action">
+                            <dt>
+                                Password
+                                <span class="detail-meta">Hidden for your security</span>
+                            </dt>
+                            <dd class="password-management">
+                                <span class="masked-password" aria-label="Password hidden">••••••••••••</span>
+                                <a class="button button-secondary button-compact" href="{{ url_for('change_password') }}">Change password</a>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="profile-card" aria-labelledby="approval-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Read-only status</p>
+                            <h2 id="approval-heading">Admin Approval Status</h2>
+                        </div>
+                        <span class="readonly-pill">Read-only</span>
+                    </div>
+
+                    <div class="status-block">
+                        {% if profile.approved %}
+                            <span class="status-badge status-approved">Approved</span>
+                            <p class="helper-note">
+                                Your account has been approved by an administrator. Membership purchases are unlocked.
+                            </p>
+                        {% else %}
+                            <span class="status-badge status-pending">Pending admin approval</span>
+                            <p class="helper-note">
+                                Your account is awaiting admin approval. Membership purchases are unlocked once approved.
+                            </p>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <section class="profile-card" aria-labelledby="health-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Required for active membership</p>
+                            <h2 id="health-heading">Health Declaration</h2>
+                        </div>
+                        <span class="status-badge {{ 'status-approved' if profile.health_declaration_signed else 'status-inactive' }}">
+                            {{ 'Health declaration: Signed' if profile.health_declaration_signed else 'Health declaration: Not signed' }}
+                        </span>
+                    </div>
+
+                    <p class="helper-note">
+                        You can sign this during registration or here on your profile.
+                    </p>
+
+                    {% if not profile.health_declaration_signed %}
+                        <form class="declaration-form" method="post" action="{{ url_for('sign_health_declaration') }}">
+                            <div class="health-declaration profile-declaration-toggle">
+                                <div>
+                                    <p class="form-section-label" id="profile-health-declaration-label">
+                                        I confirm and sign the health declaration
+                                    </p>
+                                    <p class="field-hint">
+                                        Toggle on to confirm your declaration, then save to record it on your account.
+                                    </p>
+                                </div>
+                                <label class="toggle-control">
+                                    <input
+                                        id="health-declaration-toggle"
+                                        name="health_declaration_signed"
+                                        type="checkbox"
+                                        value="1"
+                                        role="switch"
+                                        aria-labelledby="profile-health-declaration-label"
+                                    >
+                                    <span class="toggle-track" aria-hidden="true">
+                                        <span class="toggle-thumb"></span>
+                                    </span>
+                                </label>
+                            </div>
+
+                            <button class="button button-primary" type="submit">Save declaration</button>
+                        </form>
+                    {% else %}
+                        <p class="signed-confirmation">
+                            Your health declaration is signed and on file.
+                        </p>
+                    {% endif %}
+                </section>
+
+                <section class="profile-card profile-card-wide" aria-labelledby="membership-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Read-only coverage</p>
+                            <h2 id="membership-heading">Membership &amp; Purchase Status</h2>
+                        </div>
+                        <span class="readonly-pill">Read-only</span>
+                    </div>
+
+                    <div class="membership-overview">
+                        <div class="membership-status-row">
+                            <span class="membership-status-label">Effective status</span>
+                            <span class="status-badge status-{{ membership.status_variant }}">
+                                {{ membership.effective_status }}
+                            </span>
+                        </div>
+                        <p class="helper-note">{{ membership.status_note }}</p>
+                    </div>
+
+                    <div class="purchase-period-box">
+                        <h3>
+                            {% if membership.purchase and membership.purchase.is_current %}
+                                Current purchase period
+                            {% else %}
+                                Latest purchase period
+                            {% endif %}
+                        </h3>
+
+                        {% if membership.purchase %}
+                            <dl class="purchase-grid">
+                                <div class="purchase-metric">
+                                    <dt>Plan name</dt>
+                                    <dd>{{ membership.purchase.plan_name }}</dd>
+                                </div>
+                                <div class="purchase-metric">
+                                    <dt>Start date</dt>
+                                    <dd>{{ membership.purchase.start_date }}</dd>
+                                </div>
+                                <div class="purchase-metric">
+                                    <dt>End date</dt>
+                                    <dd>{{ membership.purchase.end_date }}</dd>
+                                </div>
+                                <div class="purchase-metric">
+                                    <dt>Amount paid</dt>
+                                    <dd>{{ membership.purchase.amount_paid }}</dd>
+                                </div>
+                            </dl>
+                        {% else %}
+                            <p class="empty-purchase-note">
+                                No membership purchases on record yet.
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div class="membership-actions">
+                        {% if profile.approved %}
+                            <a class="button button-primary" href="{{ url_for('trainee_purchase') }}">Purchase / Renew membership</a>
+                        {% else %}
+                            <button class="button button-primary" type="button" disabled aria-disabled="true">Purchase / Renew membership</button>
+                            <p class="field-hint">
+                                Enabled once an administrator approves your account.
+                            </p>
+                        {% endif %}
+                    </div>
+                </section>
+            </div>
+        {% endif %}
+    </main>
+</body>
+</html>

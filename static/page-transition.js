@@ -48,6 +48,9 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("submit", (event) => {
+    if (event.defaultPrevented) {
+        return;
+    }
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) {
         return;

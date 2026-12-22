@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#eaddf0">
     <title>Log in | Fittau</title>
-    <link rel="stylesheet" href="../static/style.css?v=15">
-    <script src="../static/page-transition.js?v=3" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=17) }}">
+    <script src="{{ url_for('static', filename='page-transition.js', v=4) }}" defer></script>
 </head>
 <body>
     <header class="site-header">
-        <a class="header-home" href="/">Home</a>
+        <a class="header-home" href="{{ url_for('home') }}">Home</a>
         <nav class="header-actions" aria-label="Account">
-            <a class="header-signup" href="register.html">Sign up</a>
+            <a class="header-signup" href="{{ url_for('register') }}">Sign up</a>
         </nav>
     </header>
 
@@ -24,7 +24,7 @@
 
             <p id="login-message" class="form-message form-error" role="alert" aria-live="polite" hidden></p>
 
-            <form class="auth-form" method="post" action="/login">
+            <form class="auth-form" method="post" action="{{ url_for('login') }}">
                 <div class="form-field">
                     <label for="email">Email</label>
                     <input
@@ -65,7 +65,7 @@
             </form>
 
             <p class="auth-switch">
-                New to Fittau? <a href="register.html">Create an account</a>
+                New to Fittau? <a href="{{ url_for('register') }}">Create an account</a>
             </p>
         </section>
     </main>

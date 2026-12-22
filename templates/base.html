@@ -5,15 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#eaddf0">
     <title>Fittau | Training &amp; Excellence</title>
-    <link rel="stylesheet" href="../static/style.css?v=15">
-    <script src="../static/page-transition.js?v=3" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=17) }}">
+    <script src="{{ url_for('static', filename='page-transition.js', v=4) }}" defer></script>
 </head>
 <body>
     <header class="site-header">
-        <a class="header-home" href="/">Home</a>
+        <a class="header-home" href="{{ url_for('home') }}">Home</a>
         <nav class="header-actions" aria-label="Account">
-            <a class="header-login" href="login.html">Log in</a>
-            <a class="header-signup" href="register.html">Sign up</a>
+            {% if current_user %}
+                {% if is_admin %}
+                    <span class="role-badge" aria-label="Administrator account">Admin</span>
+                {% endif %}
+                <a class="header-profile" href="{{ url_for('trainee_profile') }}">Profile</a>
+                <form class="header-logout-form" method="post" action="{{ url_for('logout') }}">
+                    <button class="header-logout" type="submit">Log out</button>
+                </form>
+            {% else %}
+                <a class="header-login" href="{{ url_for('login') }}">Log in</a>
+                <a class="header-signup" href="{{ url_for('register') }}">Sign up</a>
+            {% endif %}
         </nav>
     </header>
 
@@ -26,14 +36,27 @@
                     At FITTAU, we approach equestrian fitness as a balance of technique, trust, and consistency—for both horse and rider. Our web platform supports the full studio lifecycle: onboarding riders, active memberships, scheduling recurring and specialty sessions.
                 </p>
                 <div class="hero-actions">
-                    <a class="button button-primary" href="register.html">Get started</a>
-                    <a class="button button-secondary" href="login.html">Log in</a>
+                    {% if current_user %}
+                        {% if is_admin %}
+                            <a class="button button-primary" href="{{ url_for('trainee_profile') }}">Open admin console</a>
+                        {% else %}
+                            <a class="button button-primary" href="{{ url_for('trainee_profile') }}">View profile</a>
+                            {% if current_user['approved'] %}
+                                <a class="button button-secondary" href="{{ url_for('trainee_purchase') }}">Purchase membership</a>
+                            {% else %}
+                                <span class="button button-secondary button-disabled" aria-disabled="true" title="Available once an administrator approves your account">Purchase membership</span>
+                            {% endif %}
+                        {% endif %}
+                    {% else %}
+                        <a class="button button-primary" href="{{ url_for('register') }}">Get started</a>
+                        <a class="button button-secondary" href="{{ url_for('login') }}">Log in</a>
+                    {% endif %}
                 </div>
             </div>
             <div class="hero-art">
                 <img
                     class="brand-image"
-                    src="../static/images/Logo_Without_background.png"
+                    src="{{ url_for('static', filename='images/Logo_Without_background.png') }}"
                     alt="Fittau horse training and excellence emblem"
                 >
             </div>
