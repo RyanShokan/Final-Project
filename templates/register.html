@@ -2,9 +2,184 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eaddf0">
+    <title>Sign up | Fittau</title>
+    <link rel="stylesheet" href="../static/style.css?v=15">
+    <script src="../static/page-transition.js?v=3" defer></script>
 </head>
 <body>
+    <header class="site-header">
+        <a class="header-home" href="/">Home</a>
+        <nav class="header-actions" aria-label="Account">
+            <a class="header-login" href="login.html">Log in</a>
+        </nav>
+    </header>
 
+    <main class="auth-main">
+        <section class="auth-panel" aria-labelledby="register-heading">
+            <p class="eyebrow">Join the Fittau community</p>
+            <h1 class="auth-title" id="register-heading">Create an account</h1>
+            <p class="auth-description">
+                Your account will be ready once an administrator approves it.
+            </p>
+
+            <p id="register-message" class="form-message" role="status" aria-live="polite" hidden></p>
+
+            <form class="auth-form" method="post" action="/register">
+                <div class="form-field">
+                    <label for="id-number">ID number</label>
+                    <input
+                        id="id-number"
+                        name="id_number"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        maxlength="32"
+                        required
+                    >
+                </div>
+                <div class="form-field">
+                    <label for="email">Email</label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="Email"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+                <div class="form-field">
+                    <label for="password">Password</label>
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+                    <span class="field-hint">Use at least 8 characters.</span>
+                </div>
+                <div class="form-field">
+                    <label for="birthdate">Birthdate</label>
+                    <input id="birthdate" name="birthdate" type="date" autocomplete="bday" required>
+                </div>
+                <div class="form-field">
+                    <label for="first-name">First name</label>
+                    <input
+                        id="first-name"
+                        name="first_name"
+                        type="text"
+                        autocomplete="given-name"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+                <div class="form-field">
+                    <label for="last-name">Last name</label>
+                    <input
+                        id="last-name"
+                        name="last_name"
+                        type="text"
+                        autocomplete="family-name"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+
+                <div class="address-fields">
+                    <p class="form-section-label">Address</p>
+                    <div class="address-grid">
+                        <div class="form-field">
+                            <label for="city">City</label>
+                            <input id="city" name="city" type="text" autocomplete="address-level2" maxlength="100" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="street">Street</label>
+                            <input id="street" name="street" type="text" autocomplete="address-line1" maxlength="100" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="house-number">Home number</label>
+                            <input id="house-number" name="house_number" type="text" autocomplete="address-line2" maxlength="32" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="health-declaration">
+                    <div>
+                        <p class="form-section-label" id="health-declaration-label">Health declaration signed</p>
+                        <p class="field-hint">Turn this on only after completing and signing your declaration.</p>
+                    </div>
+                    <label class="toggle-control">
+                        <input
+                            name="health_declaration_signed"
+                            type="checkbox"
+                            value="1"
+                            role="switch"
+                            aria-labelledby="health-declaration-label"
+                        >
+                        <span class="toggle-track" aria-hidden="true">
+                            <span class="toggle-thumb"></span>
+                        </span>
+                    </label>
+                </div>
+
+                <button class="button button-primary" type="submit">Create account</button>
+            </form>
+
+            <p class="auth-switch">
+                Already registered? <a href="login.html">Log in</a>
+            </p>
+        </section>
+    </main>
+
+    <script>
+        const registerMessage = document.getElementById("register-message");
+        const notices = {
+            account_created: {
+                text: "Your account has been created and is awaiting administrator approval.",
+                style: "form-success"
+            },
+            account_exists: {
+                text: "An account with that ID number or email already exists.",
+                style: "form-error"
+            },
+            field_too_long: {
+                text: "One or more fields are too long.",
+                style: "form-error"
+            },
+            invalid_birthdate: {
+                text: "Enter a valid birthdate that is not in the future.",
+                style: "form-error"
+            },
+            invalid_email: {
+                text: "Enter a valid email address.",
+                style: "form-error"
+            },
+            invalid_id: {
+                text: "The ID number must be 32 characters or fewer.",
+                style: "form-error"
+            },
+            password_too_short: {
+                text: "Your password must be at least 8 characters.",
+                style: "form-error"
+            },
+            required_fields: {
+                text: "Please complete all required fields.",
+                style: "form-error"
+            }
+        };
+        const noticeCode = new URLSearchParams(window.location.search).get("notice");
+
+        if (Object.prototype.hasOwnProperty.call(notices, noticeCode)) {
+            const notice = notices[noticeCode];
+            registerMessage.textContent = notice.text;
+            registerMessage.classList.add(notice.style);
+            registerMessage.hidden = false;
+            window.history.replaceState(null, "", window.location.pathname);
+        }
+    </script>
 </body>
 </html>

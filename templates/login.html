@@ -2,9 +2,98 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eaddf0">
+    <title>Log in | Fittau</title>
+    <link rel="stylesheet" href="../static/style.css?v=15">
+    <script src="../static/page-transition.js?v=3" defer></script>
 </head>
 <body>
+    <header class="site-header">
+        <a class="header-home" href="/">Home</a>
+        <nav class="header-actions" aria-label="Account">
+            <a class="header-signup" href="register.html">Sign up</a>
+        </nav>
+    </header>
 
+    <main class="auth-main">
+        <section class="auth-panel" aria-labelledby="login-heading">
+            <p class="eyebrow">Welcome back</p>
+            <h1 class="auth-title" id="login-heading">Log in</h1>
+            <p class="auth-description">Continue your horse's training journey.</p>
+
+            <p id="login-message" class="form-message form-error" role="alert" aria-live="polite" hidden></p>
+
+            <form class="auth-form" method="post" action="/login">
+                <div class="form-field">
+                    <label for="email">Email</label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="Email"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+                <div class="form-field">
+                    <label for="password">Password</label>
+                    <div class="password-input-wrap">
+                        <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            autocomplete="current-password"
+                            required
+                        >
+                        <button
+                            class="password-toggle"
+                            type="button"
+                            aria-label="Show password"
+                            aria-controls="password"
+                            aria-pressed="false"
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path class="eye-slash" d="m3 3 18 18"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <button class="button button-primary" type="submit">Log in</button>
+            </form>
+
+            <p class="auth-switch">
+                New to Fittau? <a href="register.html">Create an account</a>
+            </p>
+        </section>
+    </main>
+
+    <script>
+        const passwordInput = document.getElementById("password");
+        const passwordToggle = document.querySelector(".password-toggle");
+        const loginMessage = document.getElementById("login-message");
+        const errorMessages = {
+            approval_required: "The administrator has not approved your account yet.",
+            invalid_credentials: "Invalid email or password.",
+            missing_fields: "Enter your email and password."
+        };
+        const errorCode = new URLSearchParams(window.location.search).get("error");
+
+        if (Object.prototype.hasOwnProperty.call(errorMessages, errorCode)) {
+            loginMessage.textContent = errorMessages[errorCode];
+            loginMessage.hidden = false;
+            window.history.replaceState(null, "", window.location.pathname);
+        }
+
+        passwordToggle.addEventListener("click", () => {
+            const shouldShow = passwordInput.type === "password";
+            passwordInput.type = shouldShow ? "text" : "password";
+            passwordToggle.setAttribute("aria-label", shouldShow ? "Hide password" : "Show password");
+            passwordToggle.setAttribute("aria-pressed", String(shouldShow));
+            passwordToggle.classList.toggle("is-visible", shouldShow);
+        });
+    </script>
 </body>
 </html>
