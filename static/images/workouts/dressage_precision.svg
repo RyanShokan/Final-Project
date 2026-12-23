@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg-wash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F1FA"/>
+      <stop offset="55%" stop-color="#ECE1F4"/>
+      <stop offset="100%" stop-color="#DFCEE9"/>
+    </linearGradient>
+    <radialGradient id="gold-glow" cx="74%" cy="46%" r="50%">
+      <stop offset="0%" stop-color="#DFC47B" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#C8B896" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F1EBF7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plum-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A2A59"/>
+      <stop offset="60%" stop-color="#311647"/>
+      <stop offset="100%" stop-color="#220E34"/>
+    </linearGradient>
+    <linearGradient id="horse-ivory" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="62%" stop-color="#F4EDF9"/>
+      <stop offset="100%" stop-color="#DECDE8"/>
+    </linearGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8D18E"/>
+      <stop offset="50%" stop-color="#C8A24A"/>
+      <stop offset="100%" stop-color="#9A762F"/>
+    </linearGradient>
+    <linearGradient id="leather-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#BA8858"/>
+      <stop offset="55%" stop-color="#93623B"/>
+      <stop offset="100%" stop-color="#6B4326"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#bg-wash)"/>
+  <rect width="800" height="500" fill="url(#gold-glow)"/>
+
+  <!-- Classical arena dressage medallions & filigree -->
+  <g fill="none" stroke="url(#gold-grad)" stroke-linecap="round">
+    <ellipse cx="568" cy="264" rx="205" ry="168" stroke-width="1.6" stroke-opacity="0.48" stroke-dasharray="10 7"/>
+    <ellipse cx="568" cy="264" rx="174" ry="140" stroke-width="2.2" stroke-opacity="0.65"/>
+    <path d="M240,420 Q480,398 765,416" stroke-width="2.2" stroke-opacity="0.58"/>
+  </g>
+
+  <!-- Crown heraldic stars -->
+  <g transform="translate(568,70)" fill="url(#gold-grad)" opacity="0.88">
+    <path d="M0,-9 L2.4,-2.4 L9.2,-2.4 L3.6,1.6 L5.6,8.2 L0,4.2 L-5.6,8.2 L-3.6,1.6 L-9.2,-2.4 L-2.4,-2.4 Z"/>
+    <path transform="translate(-28,8) scale(0.65)" d="M0,-9 L2.4,-2.4 L9.2,-2.4 L3.6,1.6 L5.6,8.2 L0,4.2 L-5.6,8.2 L-3.6,1.6 L-9.2,-2.4 L-2.4,-2.4 Z"/>
+    <path transform="translate(28,8) scale(0.65)" d="M0,-9 L2.4,-2.4 L9.2,-2.4 L3.6,1.6 L5.6,8.2 L0,4.2 L-5.6,8.2 L-3.6,1.6 L-9.2,-2.4 L-2.4,-2.4 Z"/>
+  </g>
+
+  <!-- Sculpted Collected Dressage Horse (Unified Seamless Silhouette) -->
+  <g transform="translate(328,92)">
+    <ellipse cx="222" cy="322" rx="160" ry="14" fill="#311647" opacity="0.16"/>
+
+    <!-- Flowing Dressage Tail -->
+    <path d="M352,158 C392,152 422,188 424,242 C426,274 414,296 424,316 C398,304 386,274 384,242 C382,208 370,184 344,178 Z"
+          fill="url(#plum-grad)"/>
+    <path d="M362,172 C390,178 402,212 402,256" fill="none" stroke="#E8D18E" stroke-width="1.6" opacity="0.75"/>
+
+    <!-- Far Legs (Supporting Hind + High-Stepping Extended Dressage Foreleg) -->
+    <path d="M308,200 L322,258 L314,314 L300,316 L304,258 L288,206 Z" fill="#432747" opacity="0.82"/>
+    <path d="M178,184 L134,218 L86,226 L82,214 L124,200 L162,168 Z" fill="#432747" opacity="0.86"/>
+    <path d="M82,212 L90,228 L80,231 L73,216 Z" fill="#2D1445"/>
+
+    <!-- Braided / Arched Mane Crest behind neck -->
+    <path d="M162,38 C196,42 222,74 226,118 C228,132 224,142 216,148 L194,136 C204,106 196,68 162,48 Z"
+          fill="url(#plum-grad)"/>
+
+    <!-- Single Continuous Anatomical Horse Body + Arched Neck + Profile Head -->
+    <path d="M150,36
+             L142,14 L156,28 L166,14 L170,36
+             C198,46 218,82 216,124
+             C215,134 222,140 236,142
+             C268,144 298,136 326,136
+             C352,136 368,154 366,182
+             C364,212 340,230 310,230
+             C274,230 232,226 196,216
+             C168,208 152,188 152,158
+             C152,134 156,114 152,98
+             C146,112 134,126 122,126
+             C112,126 106,116 110,104
+             C118,82 134,54 150,36 Z"
+          fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3.2" stroke-linejoin="round"/>
+
+    <!-- Fine Anatomical Shading & Eye -->
+    <path d="M174,52 C194,64 204,92 198,124" fill="none" stroke="url(#gold-grad)" stroke-width="2" stroke-linecap="round"/>
+    <path d="M156,154 C166,174 180,188 198,194" fill="none" stroke="#76577D" stroke-width="1.6" opacity="0.55" stroke-linecap="round"/>
+    <circle cx="139" cy="64" r="3.2" fill="#2D1445"/>
+    <circle cx="138" cy="63" r="1" fill="#FFFFFF"/>
+
+    <!-- Gold Dressage Bridle & Reins -->
+    <path d="M148,40 L118,112 M116,110 C124,114 134,112 138,104 M124,114 C162,132 198,144 238,142"
+          fill="none" stroke="url(#gold-grad)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="124" cy="114" r="3.6" fill="url(#gold-grad)" stroke="#2D1445" stroke-width="1.2"/>
+
+    <!-- Near Foreleg & Engaged Hindleg -->
+    <path d="M182,198 L180,260 L174,316 L188,316 L195,260 L204,204 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M300,202 L280,260 L262,316 L276,316 L296,260 L326,210 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M171,314 L190,314 L187,322 L169,322 Z M259,314 L278,314 L275,322 L257,322 Z" fill="#2D1445"/>
+
+    <!-- Dressage Saddle Pad & Classic Leather Saddle -->
+    <path d="M222,138 L302,136 L304,198 L224,198 Z" fill="#432747" opacity="0.9" stroke="url(#gold-grad)" stroke-width="2.2"/>
+    <path d="M228,144 L296,142 L298,192 L230,192 Z" fill="none" stroke="#E8D18E" stroke-width="1.1" stroke-dasharray="4 3"/>
+    <path d="M226,138 C244,122 272,124 294,140 C292,162 278,176 258,178 C238,178 226,162 226,138 Z" fill="url(#leather-grad)" stroke="#2D1445" stroke-width="2.4"/>
+    <path d="M262,160 L262,198" stroke="#2D1445" stroke-width="2"/>
+    <path d="M255,198 L269,198 C269,208 255,208 255,198 Z" fill="none" stroke="url(#gold-grad)" stroke-width="2.2"/>
+  </g>
+</svg>

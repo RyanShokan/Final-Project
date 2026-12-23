@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2D1445">
+    <title>Workouts | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=23) }}">
+    <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
+</head>
+<body>
+    {% set nav = get_page_navigation('workouts') %}
+    {% include 'partials/navbar.html' %}
+
+    {% macro difficulty_meter(level, label, display) -%}
+        <span class="difficulty-badge{{ ' difficulty-special' if level else ' difficulty-regular' }}" aria-label="Difficulty: {{ display }}">
+            <span class="difficulty-pips" aria-hidden="true">
+                {% if level %}
+                    {% for step in range(1, 6) %}
+                        <span class="difficulty-pip{{ ' is-filled' if step <= level else '' }}"></span>
+                    {% endfor %}
+                {% else %}
+                    <span class="difficulty-pip is-soft"></span>
+                    <span class="difficulty-pip is-soft"></span>
+                    <span class="difficulty-pip"></span>
+                    <span class="difficulty-pip"></span>
+                    <span class="difficulty-pip"></span>
+                {% endif %}
+            </span>
+            <span class="difficulty-text">{{ display }}</span>
+        </span>
+    {%- endmacro %}
+
+    <main class="workouts-main">
+        <section class="workouts-hero" aria-labelledby="workouts-heading">
+            <div class="workouts-hero-copy">
+                <p class="eyebrow">Studio Schedule &amp; Discipline</p>
+                <h1 class="profile-title" id="workouts-heading">Workouts &amp; <span>Sessions</span></h1>
+                <p class="profile-subtitle">
+                    {% if access_state == 1 %}
+                        Browse the distinct workout types offered at FITTAU along with their upcoming dates.
+                    {% elif access_state == 2 %}
+                        Choose any workout type below to gently expand every scheduled session, its trainer, and its focus.
+                    {% else %}
+                        Explore the full studio lineup with trainers, session schedules, capacity, pricing, and difficulty levels.
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="workouts-tier-panel">
+                {% if access_state == 1 %}
+                    <span class="tier-pill tier-guest">Guest Preview</span>
+                    <div class="workouts-tier-actions">
+                        <a class="button button-secondary button-compact" href="{{ url_for('login') }}">Log in</a>
+                        <a class="button button-primary button-compact" href="{{ url_for('register') }}">Get started</a>
+                    </div>
+                {% elif access_state == 2 %}
+                    <span class="tier-pill tier-preview">Signed In · Standard Preview</span>
+                    <div class="workouts-tier-actions">
+                        {% if current_user['approved'] %}
+                            <a class="button button-primary button-compact" href="{{ url_for('trainee_purchase') }}">Unlock full details</a>
+                        {% else %}
+                            <a class="button button-secondary button-compact" href="{{ url_for('trainee_profile') }}">View profile</a>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <span class="tier-pill tier-member">
+                        {{ 'Administrator · Full Access' if is_admin else 'Active Membership · Full Access' }}
+                    </span>
+                    {% if is_admin %}
+                        <div class="workouts-tier-actions">
+                            <a class="button button-secondary button-compact" href="{{ url_for('trainee_profile', section='workout-assignments') }}">Manage schedule</a>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </section>
+
+        {% if not workout_types %}
+            <section class="profile-card workouts-empty" aria-label="No scheduled workouts">
+                <p class="card-kicker">Studio calendar</p>
+                <h2>No upcoming workouts scheduled yet</h2>
+                <p class="helper-note">
+                    Upcoming sessions appear here automatically as soon as the studio publishes new dates on the weekly schedule.
+                </p>
+                {% if is_admin %}
+                    <div class="profile-inline-actions">
+                        <a class="button button-primary button-compact" href="{{ url_for('trainee_profile', section='workout-assignments') }}">Schedule workouts</a>
+                    </div>
+                {% endif %}
+            </section>
+        {% elif access_state == 1 %}
+            {# State 1: Not logged in — distinct workout types with name, faded specialty artwork & glassy dates #}
+            <section class="workout-guest-grid" aria-label="Available workout types">
+                {% for wtype in workout_types %}
+                    <article
+                        class="workout-guest-card{{ ' workout-guest-card-featured' if wtype.workout_type == 'regular' else ' workout-guest-card-special' }}"
+                        style="--card-index: {{ loop.index0 }};"
+                    >
+                        {% if wtype.image_url %}
+                            <div class="workout-card-media" aria-hidden="true">
+                                <img
+                                    class="workout-card-bg-img"
+                                    src="{{ wtype.image_url }}"
+                                    alt=""
+                                    loading="lazy"
+                                >
+                                <div class="workout-card-scrim"></div>
+                            </div>
+                        {% endif %}
+
+                        <div class="workout-card-content">
+                            <div class="workout-card-top">
+                                <span class="workout-kind-pill {{ 'kind-special' if wtype.workout_type == 'special' else 'kind-regular' }}">
+                                    {{ 'Special Training' if wtype.workout_type == 'special' else 'Regular Studio' }}
+                                </span>
+                                <span class="readonly-pill">
+                                    {{ wtype.dates|length }} {{ 'date' if wtype.dates|length == 1 else 'dates' }}
+                                </span>
+                            </div>
+
+                            <h2 class="workout-type-name">{{ wtype.name }}</h2>
+
+                            <div class="workout-dates-block" data-collapsible-dates>
+                                <p class="workout-dates-label">Upcoming dates</p>
+                                <ul class="workout-date-list" id="dates-{{ wtype.key }}">
+                                    {% for dt in wtype.dates %}
+                                        <li class="workout-date-pill">
+                                            <span class="date-day">{{ dt.day_name[:3] }}</span>
+                                            <span class="date-sep" aria-hidden="true"></span>
+                                            <span class="date-text">{{ dt.display }}</span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                                <button
+                                    class="dates-toggle-btn"
+                                    type="button"
+                                    aria-expanded="false"
+                                    aria-controls="dates-{{ wtype.key }}"
+                                    hidden
+                                >
+                                    <span class="dates-toggle-text">Show more</span>
+                                    <span class="dates-toggle-count"></span>
+                                    <svg class="dates-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                        <path d="m6 9 6 6 6-6"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </section>
+
+            <aside class="workouts-callout" aria-label="Unlock more workout information">
+                <div>
+                    <p class="card-kicker">Explore deeper</p>
+                    <h2>See trainers, individual sessions, and difficulty levels</h2>
+                    <p class="helper-note">
+                        Log in to toggle open every workout type with session times, trainers, and descriptions—or join with an active membership for full difficulty ratings.
+                    </p>
+                </div>
+                <div class="workouts-callout-actions">
+                    <a class="button button-primary button-compact" href="{{ url_for('login') }}">Log in</a>
+                    <a class="button button-secondary button-compact" href="{{ url_for('register') }}">Create account</a>
+                </div>
+            </aside>
+        {% else %}
+            {# State 2 (logged in, no active membership) & State 3 (active membership / admin) #}
+            {% if access_state == 3 %}
+                <section class="workout-filter-panel" aria-label="Search and filter workouts">
+                    <div class="workout-search-row">
+                        <div class="workout-search-field">
+                            <label for="workout-search-input">Search by workout name</label>
+                            <div class="workout-search-group">
+                                <input
+                                    id="workout-search-input"
+                                    type="search"
+                                    placeholder="Type a workout name (e.g. Dressage, Pilates)..."
+                                    autocomplete="off"
+                                >
+                                <button
+                                    id="workout-search-btn"
+                                    class="button button-primary button-compact workout-search-btn"
+                                    type="button"
+                                >
+                                    <svg class="search-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                        <circle cx="11" cy="11" r="7"></circle>
+                                        <path d="m20 20-3.8-3.8"></path>
+                                    </svg>
+                                    <span>Search</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="workout-filter-field">
+                            <label for="workout-level-filter">Difficulty level</label>
+                            <select id="workout-level-filter">
+                                <option value="all">All levels</option>
+                                <option value="regular">All Levels · Regular</option>
+                                <option value="1">Level 1 · Beginner</option>
+                                <option value="2">Level 2 · Light</option>
+                                <option value="3">Level 3 · Intermediate</option>
+                                <option value="4">Level 4 · Advanced</option>
+                                <option value="5">Level 5 · Expert</option>
+                            </select>
+                        </div>
+
+                        <div class="workout-filter-field">
+                            <label for="workout-date-filter">Date</label>
+                            <input
+                                id="workout-date-filter"
+                                type="date"
+                                min="{{ workout_date_min }}"
+                                {% if workout_date_max %}max="{{ workout_date_max }}"{% endif %}
+                            >
+                        </div>
+                    </div>
+
+                    <div class="workout-time-filter-row">
+                        <span class="workout-time-label" id="time-of-day-label">Time of day</span>
+                        <div class="time-filter-bar" role="group" aria-labelledby="time-of-day-label">
+                            <button class="time-filter-btn is-selected" type="button" data-time-filter="all" aria-pressed="true">
+                                <span class="time-btn-title">All times</span>
+                                <span class="time-btn-range">Full schedule</span>
+                            </button>
+                            <button class="time-filter-btn" type="button" data-time-filter="morning" aria-pressed="false">
+                                <svg class="time-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M12 4v2.5M5.6 7.6l1.8 1.8M18.4 7.6l-1.8 1.8M3 16h18"></path>
+                                    <path d="M7.5 16a4.5 4.5 0 0 1 9 0"></path>
+                                </svg>
+                                <span class="time-btn-copy">
+                                    <span class="time-btn-title">Morning</span>
+                                    <span class="time-btn-range">06:00 – 11:00</span>
+                                </span>
+                            </button>
+                            <button class="time-filter-btn" type="button" data-time-filter="midday" aria-pressed="false">
+                                <svg class="time-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <circle cx="12" cy="12" r="4"></circle>
+                                    <path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"></path>
+                                </svg>
+                                <span class="time-btn-copy">
+                                    <span class="time-btn-title">Mid-day</span>
+                                    <span class="time-btn-range">11:00 – 15:00</span>
+                                </span>
+                            </button>
+                            <button class="time-filter-btn" type="button" data-time-filter="afternoon" aria-pressed="false">
+                                <svg class="time-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M12 10v-3M5.6 11.6l1.6 1.6M18.4 11.6l-1.6 1.6M3 18h18"></path>
+                                    <path d="M7.5 18a4.5 4.5 0 0 1 9 0"></path>
+                                    <path d="M7 21h10"></path>
+                                </svg>
+                                <span class="time-btn-copy">
+                                    <span class="time-btn-title">Afternoon</span>
+                                    <span class="time-btn-range">15:00 – 19:00</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            {% endif %}
+
+            <div class="workout-toolbar">
+                <div class="workout-toolbar-left">
+                    <span class="workout-count-summary" id="workout-count-summary" data-total-types="{{ workout_types|length }}">
+                        {{ workout_types|length }} distinct {{ 'workout type' if workout_types|length == 1 else 'workout types' }}
+                    </span>
+                    {% if access_state == 3 %}
+                        <div class="workout-filter-group" role="group" aria-label="Filter workout category">
+                            <button class="filter-pill is-selected" type="button" data-filter="all" aria-pressed="true">All</button>
+                            <button class="filter-pill" type="button" data-filter="regular" aria-pressed="false">Regular</button>
+                            <button class="filter-pill" type="button" data-filter="special" aria-pressed="false">Special</button>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="workout-toolbar-right">
+                    {% if access_state == 3 %}
+                        <button class="button button-secondary button-compact" id="reset-workout-filters" type="button" hidden>
+                            Reset filters
+                        </button>
+                    {% endif %}
+                    {% if workout_types|length > 1 %}
+                        <button class="button button-secondary button-compact" id="toggle-all-types" type="button" data-expanded="false">
+                            Expand all
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <section class="workout-accordion-list" aria-label="Workout types and sessions">
+                {% for wtype in workout_types %}
+                    <article
+                        class="workout-accordion{{ ' workout-accordion-special' if wtype.image_url else '' }}"
+                        data-category="{{ wtype.workout_type }}"
+                        data-name="{{ wtype.name|lower }}"
+                        data-dates="{{ wtype.dates_iso_csv }}"
+                        {% if access_state == 3 %}data-level="{{ wtype.difficulty_filter_key }}"{% endif %}
+                        style="--card-index: {{ loop.index0 }};"
+                    >
+                        <button
+                            class="workout-accordion-trigger"
+                            type="button"
+                            aria-expanded="false"
+                            aria-controls="panel-{{ wtype.key }}"
+                            id="trigger-{{ wtype.key }}"
+                        >
+                            {% if wtype.image_url %}
+                                <span class="workout-card-media" aria-hidden="true">
+                                    <img
+                                        class="workout-card-bg-img"
+                                        src="{{ wtype.image_url }}"
+                                        alt=""
+                                        loading="lazy"
+                                    >
+                                    <span class="workout-card-scrim workout-accordion-scrim"></span>
+                                </span>
+                            {% endif %}
+                            <div class="workout-trigger-main">
+                                <div class="workout-trigger-meta">
+                                    <span class="workout-kind-pill {{ 'kind-special' if wtype.workout_type == 'special' else 'kind-regular' }}">
+                                        {{ 'Special Training' if wtype.workout_type == 'special' else 'Regular Studio' }}
+                                    </span>
+                                    <span class="readonly-pill" data-session-count data-total-sessions="{{ wtype.session_count }}">
+                                        {{ wtype.session_count }} {{ 'session' if wtype.session_count == 1 else 'sessions' }}
+                                    </span>
+                                    {% if access_state == 3 %}
+                                        {{ difficulty_meter(wtype.difficulty, wtype.difficulty_label, wtype.difficulty_display) }}
+                                    {% endif %}
+                                </div>
+
+                                <h2 class="workout-type-name">{{ wtype.name }}</h2>
+                                <p class="workout-type-sentence">{{ wtype.description }}</p>
+
+                                {% if access_state == 3 %}
+                                    <div class="workout-member-chips">
+                                        <span class="member-chip">Up to {{ wtype.max_participants }} participants</span>
+                                        <span class="member-chip">{{ wtype.price_display }}</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <span class="workout-toggle-indicator" aria-hidden="true">
+                                <span class="toggle-indicator-label" data-label-closed="Show sessions" data-label-open="Hide sessions">Show sessions</span>
+                                <span class="toggle-chevron-circle">
+                                    <svg viewBox="0 0 24 24" focusable="false">
+                                        <path d="m6 9 6 6 6-6"></path>
+                                    </svg>
+                                </span>
+                            </span>
+                        </button>
+
+                        <div
+                            class="workout-accordion-panel"
+                            id="panel-{{ wtype.key }}"
+                            role="region"
+                            aria-labelledby="trigger-{{ wtype.key }}"
+                        >
+                            <div class="workout-accordion-inner">
+                                <div class="workout-session-list">
+                                    {% for session_item in wtype.sessions %}
+                                        <div
+                                            class="workout-session-card"
+                                            data-date-iso="{{ session_item.date_iso }}"
+                                            data-start-min="{{ session_item.start_minutes }}"
+                                            data-end-min="{{ session_item.end_minutes }}"
+                                        >
+                                            <div class="workout-session-header">
+                                                <div class="workout-session-schedule">
+                                                    <span class="workout-date-pill session-date-pill">
+                                                        <span class="date-day">{{ session_item.day_name }}</span>
+                                                        <span class="date-sep" aria-hidden="true"></span>
+                                                        <span class="date-text">{{ session_item.date_display }}</span>
+                                                    </span>
+                                                    <span class="session-time">{{ session_item.time_range }}</span>
+                                                </div>
+                                                {% if access_state == 3 %}
+                                                    {{ difficulty_meter(session_item.difficulty, session_item.difficulty_label, session_item.difficulty_display) }}
+                                                {% endif %}
+                                            </div>
+
+                                            <dl class="workout-session-details">
+                                                <div class="session-detail-item">
+                                                    <dt>Trainer</dt>
+                                                    <dd class="session-trainer">
+                                                        <svg class="detail-inline-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                                            <circle cx="12" cy="8.5" r="3.2"></circle>
+                                                            <path d="M5.5 19.5c1-3.2 3.4-4.7 6.5-4.7s5.5 1.5 6.5 4.7"></path>
+                                                        </svg>
+                                                        <span>{{ session_item.trainer_name }}</span>
+                                                    </dd>
+                                                </div>
+                                                {% if access_state == 3 %}
+                                                    <div class="session-detail-item">
+                                                        <dt>Difficulty level</dt>
+                                                        <dd>{{ session_item.difficulty_display }}</dd>
+                                                    </div>
+                                                    <div class="session-detail-item">
+                                                        <dt>Available spots</dt>
+                                                        <dd>{{ session_item.available_spots }} / {{ session_item.max_participants }} open</dd>
+                                                    </div>
+                                                    <div class="session-detail-item">
+                                                        <dt>Membership access</dt>
+                                                        <dd>{{ session_item.price_display }}</dd>
+                                                    </div>
+                                                {% endif %}
+                                            </dl>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </section>
+
+            {% if access_state == 3 %}
+                <section class="profile-card workouts-no-results" id="workout-no-results" aria-live="polite" hidden>
+                    <p class="card-kicker">No matches</p>
+                    <h2>No workouts match your current filters</h2>
+                    <p class="helper-note">
+                        Try clearing your search term or selecting a different difficulty level or date.
+                    </p>
+                    <div class="profile-inline-actions">
+                        <button class="button button-primary button-compact" id="empty-reset-filters" type="button">
+                            Reset all filters
+                        </button>
+                    </div>
+                </section>
+            {% endif %}
+
+            {% if access_state == 2 %}
+                <aside class="workouts-callout" aria-label="Membership upgrade">
+                    <div>
+                        <p class="card-kicker">Full member view</p>
+                        {% if membership and membership.purchase and membership.purchase.is_current and not current_user['health_declaration_signed'] %}
+                            <h2>Sign your health declaration to activate full access</h2>
+                            <p class="helper-note">
+                                You already have a membership purchase covering today. Sign your health declaration on your profile to unlock difficulty levels and full session data.
+                            </p>
+                        {% elif current_user['approved'] %}
+                            <h2>Unlock difficulty levels and complete workout details</h2>
+                            <p class="helper-note">
+                                Activate a monthly or annual FITTAU membership to see difficulty ratings, capacity, and membership benefits across every session.
+                            </p>
+                        {% else %}
+                            <h2>Membership unlocks after administrator approval</h2>
+                            <p class="helper-note">
+                                Once your account is approved and your membership is active, you will see difficulty levels and complete session data for every workout.
+                            </p>
+                        {% endif %}
+                    </div>
+                    <div class="workouts-callout-actions">
+                        {% if current_user['approved'] and not (membership and membership.purchase and membership.purchase.is_current) %}
+                            <a class="button button-primary button-compact" href="{{ url_for('trainee_purchase') }}">Purchase membership</a>
+                        {% else %}
+                            <a class="button button-primary button-compact" href="{{ url_for('trainee_profile') }}">Go to profile</a>
+                        {% endif %}
+                    </div>
+                </aside>
+            {% endif %}
+        {% endif %}
+    </main>
+
+    {% if access_state == 1 and workout_types %}
+        <script>
+            (() => {
+                const blocks = Array.from(document.querySelectorAll("[data-collapsible-dates]"));
+                if (!blocks.length) {
+                    return;
+                }
+
+                function layoutDateBlock(block) {
+                    const list = block.querySelector(".workout-date-list");
+                    const button = block.querySelector(".dates-toggle-btn");
+                    const textEl = block.querySelector(".dates-toggle-text");
+                    const countEl = block.querySelector(".dates-toggle-count");
+                    if (!list || !button) {
+                        return;
+                    }
+
+                    const pills = Array.from(list.querySelectorAll(".workout-date-pill"));
+                    if (pills.length <= 1) {
+                        button.hidden = true;
+                        return;
+                    }
+
+                    const isExpanded = block.dataset.expanded === "true";
+                    pills.forEach((pill) => {
+                        pill.classList.remove("is-extra-hidden", "is-extra-revealed");
+                    });
+
+                    const firstRowTop = pills[0].offsetTop;
+                    const extraPills = pills.filter((pill) => pill.offsetTop > firstRowTop + 4);
+
+                    if (!extraPills.length) {
+                        button.hidden = true;
+                        block.classList.remove("is-dates-expanded");
+                        return;
+                    }
+
+                    button.hidden = false;
+                    button.setAttribute("aria-expanded", String(isExpanded));
+                    block.classList.toggle("is-dates-expanded", isExpanded);
+
+                    if (isExpanded) {
+                        textEl.textContent = "Show less";
+                        countEl.textContent = "";
+                        countEl.hidden = true;
+                        extraPills.forEach((pill, index) => {
+                            pill.style.setProperty("--reveal-index", String(index));
+                            pill.classList.add("is-extra-revealed");
+                        });
+                    } else {
+                        textEl.textContent = "Show more";
+                        countEl.textContent = `+${extraPills.length}`;
+                        countEl.hidden = false;
+                        extraPills.forEach((pill) => {
+                            pill.classList.add("is-extra-hidden");
+                        });
+                    }
+                }
+
+                blocks.forEach((block) => {
+                    const button = block.querySelector(".dates-toggle-btn");
+                    if (button) {
+                        button.addEventListener("click", () => {
+                            block.dataset.expanded = block.dataset.expanded === "true" ? "false" : "true";
+                            layoutDateBlock(block);
+                        });
+                    }
+                });
+
+                const layoutAll = () => blocks.forEach(layoutDateBlock);
+                layoutAll();
+
+                let resizeTimer = null;
+                window.addEventListener("resize", () => {
+                    window.clearTimeout(resizeTimer);
+                    resizeTimer = window.setTimeout(layoutAll, 100);
+                });
+            })();
+        </script>
+    {% elif access_state >= 2 and workout_types %}
+        <script>
+            (() => {
+                const accordions = Array.from(document.querySelectorAll(".workout-accordion"));
+                const toggleAllBtn = document.getElementById("toggle-all-types");
+                const filterButtons = Array.from(document.querySelectorAll(".filter-pill[data-filter]"));
+                const timeFilterButtons = Array.from(document.querySelectorAll(".time-filter-btn[data-time-filter]"));
+                const searchInput = document.getElementById("workout-search-input");
+                const searchBtn = document.getElementById("workout-search-btn");
+                const levelSelect = document.getElementById("workout-level-filter");
+                const dateInput = document.getElementById("workout-date-filter");
+                const resetBtn = document.getElementById("reset-workout-filters");
+                const emptyResetBtn = document.getElementById("empty-reset-filters");
+                const countSummary = document.getElementById("workout-count-summary");
+                const noResultsEl = document.getElementById("workout-no-results");
+
+                let selectedCategory = "all";
+                let selectedTimePeriod = "all";
+
+                function matchesTimePeriod(startMin, endMin, period) {
+                    if (period === "all") {
+                        return true;
+                    }
+                    if (Number.isNaN(startMin) || Number.isNaN(endMin) || startMin < 0) {
+                        return false;
+                    }
+                    // Morning: 06:00–11:00 (last 1-hr exercise starts at 10:00)
+                    if (period === "morning") {
+                        return startMin >= 360 && startMin < 660;
+                    }
+                    // Mid-day: 11:00–15:00 start (ends by 16:00 / 4:00 PM)
+                    if (period === "midday") {
+                        return startMin >= 660 && startMin <= 900 && endMin <= 960;
+                    }
+                    // Afternoon: 15:00–19:00 (3:00 PM until 7:00 PM)
+                    if (period === "afternoon") {
+                        return startMin >= 900 && endMin <= 1140;
+                    }
+                    return true;
+                }
+
+                function setAccordionState(card, shouldOpen) {
+                    const trigger = card.querySelector(".workout-accordion-trigger");
+                    const label = card.querySelector(".toggle-indicator-label");
+                    if (!trigger) {
+                        return;
+                    }
+                    card.classList.toggle("is-open", shouldOpen);
+                    trigger.setAttribute("aria-expanded", String(shouldOpen));
+                    if (label) {
+                        label.textContent = shouldOpen
+                            ? label.dataset.labelOpen
+                            : label.dataset.labelClosed;
+                    }
+                }
+
+                function syncToggleAllButton() {
+                    if (!toggleAllBtn) {
+                        return;
+                    }
+                    const visibleCards = accordions.filter((card) => !card.hidden);
+                    toggleAllBtn.hidden = visibleCards.length <= 1;
+                    const allOpen = visibleCards.length > 0
+                        && visibleCards.every((card) => card.classList.contains("is-open"));
+                    toggleAllBtn.dataset.expanded = String(allOpen);
+                    toggleAllBtn.textContent = allOpen ? "Collapse all" : "Expand all";
+                }
+
+                function applyFilters({ autoExpandMatches = false } = {}) {
+                    const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+                    const selectedLevel = levelSelect ? levelSelect.value : "all";
+                    const selectedDate = dateInput ? dateInput.value.trim() : "";
+                    const hasSessionFilter = selectedDate.length > 0 || selectedTimePeriod !== "all";
+                    const hasActiveFilter = (
+                        selectedCategory !== "all"
+                        || query.length > 0
+                        || selectedLevel !== "all"
+                        || hasSessionFilter
+                    );
+
+                    let visibleTypes = 0;
+                    let visibleSessionsTotal = 0;
+
+                    accordions.forEach((card) => {
+                        const matchesCategory = selectedCategory === "all" || card.dataset.category === selectedCategory;
+                        const matchesName = !query || (card.dataset.name || "").includes(query);
+                        const matchesLevel = selectedLevel === "all" || card.dataset.level === selectedLevel;
+
+                        const sessionCards = Array.from(card.querySelectorAll(".workout-session-card"));
+                        let matchingSessions = 0;
+                        sessionCards.forEach((sessionCard) => {
+                            const sessionMatchesDate = !selectedDate || sessionCard.dataset.dateIso === selectedDate;
+                            const startMin = Number(sessionCard.dataset.startMin);
+                            const endMin = Number(sessionCard.dataset.endMin);
+                            const sessionMatchesTime = matchesTimePeriod(startMin, endMin, selectedTimePeriod);
+                            const sessionVisible = sessionMatchesDate && sessionMatchesTime;
+                            sessionCard.hidden = !sessionVisible;
+                            if (sessionVisible) {
+                                matchingSessions += 1;
+                            }
+                        });
+
+                        const matchesSessions = !hasSessionFilter || matchingSessions > 0;
+                        const isVisible = matchesCategory && matchesName && matchesLevel && matchesSessions;
+                        card.hidden = !isVisible;
+
+                        const countBadge = card.querySelector("[data-session-count]");
+                        if (countBadge) {
+                            const totalForCard = Number(countBadge.dataset.totalSessions || sessionCards.length);
+                            if (hasSessionFilter && isVisible) {
+                                countBadge.textContent = `${matchingSessions} matching ${matchingSessions === 1 ? "session" : "sessions"}`;
+                            } else {
+                                countBadge.textContent = `${totalForCard} ${totalForCard === 1 ? "session" : "sessions"}`;
+                            }
+                        }
+
+                        if (isVisible) {
+                            visibleTypes += 1;
+                            visibleSessionsTotal += matchingSessions;
+                            if (autoExpandMatches && hasSessionFilter) {
+                                setAccordionState(card, true);
+                            }
+                        }
+                    });
+
+                    if (countSummary) {
+                        const totalTypes = Number(countSummary.dataset.totalTypes || accordions.length);
+                        if (hasActiveFilter) {
+                            countSummary.textContent = `Showing ${visibleTypes} of ${totalTypes} ${totalTypes === 1 ? "workout type" : "workout types"} · ${visibleSessionsTotal} ${visibleSessionsTotal === 1 ? "session" : "sessions"}`;
+                        } else {
+                            countSummary.textContent = `${totalTypes} distinct ${totalTypes === 1 ? "workout type" : "workout types"}`;
+                        }
+                    }
+
+                    if (resetBtn) {
+                        resetBtn.hidden = !hasActiveFilter;
+                    }
+                    if (noResultsEl) {
+                        noResultsEl.hidden = visibleTypes > 0;
+                    }
+                    syncToggleAllButton();
+                }
+
+                function syncTimeButtons() {
+                    timeFilterButtons.forEach((btn) => {
+                        const isCurrent = btn.dataset.timeFilter === selectedTimePeriod;
+                        btn.classList.toggle("is-selected", isCurrent);
+                        btn.setAttribute("aria-pressed", String(isCurrent));
+                    });
+                }
+
+                function resetAllFilters() {
+                    selectedCategory = "all";
+                    selectedTimePeriod = "all";
+                    filterButtons.forEach((btn) => {
+                        const isAll = btn.dataset.filter === "all";
+                        btn.classList.toggle("is-selected", isAll);
+                        btn.setAttribute("aria-pressed", String(isAll));
+                    });
+                    syncTimeButtons();
+                    if (searchInput) {
+                        searchInput.value = "";
+                    }
+                    if (levelSelect) {
+                        levelSelect.value = "all";
+                    }
+                    if (dateInput) {
+                        dateInput.value = "";
+                    }
+                    accordions.forEach((card) => setAccordionState(card, false));
+                    applyFilters();
+                }
+
+                accordions.forEach((card) => {
+                    const trigger = card.querySelector(".workout-accordion-trigger");
+                    if (!trigger) {
+                        return;
+                    }
+                    trigger.addEventListener("click", () => {
+                        const nextState = !card.classList.contains("is-open");
+                        setAccordionState(card, nextState);
+                        syncToggleAllButton();
+                    });
+                });
+
+                if (toggleAllBtn) {
+                    toggleAllBtn.addEventListener("click", () => {
+                        const shouldOpen = toggleAllBtn.dataset.expanded !== "true";
+                        accordions
+                            .filter((card) => !card.hidden)
+                            .forEach((card) => setAccordionState(card, shouldOpen));
+                        syncToggleAllButton();
+                    });
+                }
+
+                filterButtons.forEach((button) => {
+                    button.addEventListener("click", () => {
+                        selectedCategory = button.dataset.filter;
+                        filterButtons.forEach((btn) => {
+                            const isCurrent = btn === button;
+                            btn.classList.toggle("is-selected", isCurrent);
+                            btn.setAttribute("aria-pressed", String(isCurrent));
+                        });
+                        applyFilters();
+                    });
+                });
+
+                timeFilterButtons.forEach((button) => {
+                    button.addEventListener("click", () => {
+                        const clicked = button.dataset.timeFilter;
+                        selectedTimePeriod = (clicked === selectedTimePeriod && clicked !== "all")
+                            ? "all"
+                            : clicked;
+                        syncTimeButtons();
+                        applyFilters({ autoExpandMatches: selectedTimePeriod !== "all" });
+                    });
+                });
+
+                if (searchInput) {
+                    searchInput.addEventListener("input", () => applyFilters());
+                    searchInput.addEventListener("keydown", (event) => {
+                        if (event.key === "Enter") {
+                            event.preventDefault();
+                            applyFilters();
+                        }
+                    });
+                }
+
+                if (searchBtn) {
+                    searchBtn.addEventListener("click", () => {
+                        if (searchInput && !searchInput.value.trim()) {
+                            searchInput.focus();
+                        }
+                        applyFilters();
+                    });
+                }
+
+                if (levelSelect) {
+                    levelSelect.addEventListener("change", () => applyFilters());
+                }
+
+                if (dateInput) {
+                    dateInput.addEventListener("change", () => applyFilters({ autoExpandMatches: true }));
+                }
+
+                if (resetBtn) {
+                    resetBtn.addEventListener("click", resetAllFilters);
+                }
+
+                if (emptyResetBtn) {
+                    emptyResetBtn.addEventListener("click", resetAllFilters);
+                }
+            })();
+        </script>
+    {% endif %}
+</body>
+</html>

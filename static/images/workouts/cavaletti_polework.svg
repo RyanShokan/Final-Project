@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg-wash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F1FA"/>
+      <stop offset="55%" stop-color="#ECE1F4"/>
+      <stop offset="100%" stop-color="#DFCEE9"/>
+    </linearGradient>
+    <radialGradient id="gold-glow" cx="72%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#DFC47B" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#C8B896" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F1EBF7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plum-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A2A59"/>
+      <stop offset="60%" stop-color="#311647"/>
+      <stop offset="100%" stop-color="#220E34"/>
+    </linearGradient>
+    <linearGradient id="horse-ivory" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="62%" stop-color="#F4EDF9"/>
+      <stop offset="100%" stop-color="#DECDE8"/>
+    </linearGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8D18E"/>
+      <stop offset="50%" stop-color="#C8A24A"/>
+      <stop offset="100%" stop-color="#9A762F"/>
+    </linearGradient>
+    <linearGradient id="leather-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#BA8858"/>
+      <stop offset="55%" stop-color="#93623B"/>
+      <stop offset="100%" stop-color="#6B4326"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#bg-wash)"/>
+  <rect width="800" height="500" fill="url(#gold-glow)"/>
+
+  <!-- Rhythmic golden cadence waves -->
+  <g fill="none" stroke="url(#gold-grad)" stroke-linecap="round">
+    <path d="M235,342 Q300,272 365,342 T495,342 T625,342 T755,342" stroke-width="2.6" stroke-opacity="0.68"/>
+    <path d="M235,362 Q300,300 365,362 T495,362 T625,362 T755,362" stroke-width="1.4" stroke-dasharray="6 6" stroke-opacity="0.48"/>
+  </g>
+
+  <g transform="translate(555,70)" fill="url(#gold-grad)" opacity="0.88">
+    <path d="M0,-9 L2.4,-2.4 L9.2,-2.4 L3.6,1.6 L5.6,8.2 L0,4.2 L-5.6,8.2 L-3.6,1.6 L-9.2,-2.4 L-2.4,-2.4 Z"/>
+    <path transform="translate(-28,8) scale(0.65)" d="M0,-9 L2.4,-2.4 L9.2,-2.4 L3.6,1.6 L5.6,8.2 L0,4.2 L-5.6,8.2 L-3.6,1.6 L-9.2,-2.4 L-2.4,-2.4 Z"/>
+    <path transform="translate(28,8) scale(0.65)" d="M0,-9 L2.4,-2.4 L9.2,-2.4 L3.6,1.6 L5.6,8.2 L0,4.2 L-5.6,8.2 L-3.6,1.6 L-9.2,-2.4 L-2.4,-2.4 Z"/>
+  </g>
+
+  <!-- 4 Sculpted Cavaletti Ground Poles -->
+  <g transform="translate(268,358)">
+    <ellipse cx="255" cy="64" rx="265" ry="14" fill="#311647" opacity="0.14"/>
+    <g stroke="#2D1445" stroke-width="2.2">
+      <path d="M22,52 L54,24 M26,24 L50,52" stroke-width="3.2" stroke-linecap="round"/>
+      <polygon points="36,34 114,34 100,46 22,46" fill="url(#leather-grad)"/>
+      <path d="M148,52 L180,24 M152,24 L176,52" stroke-width="3.2" stroke-linecap="round"/>
+      <polygon points="162,34 240,34 226,46 148,46" fill="url(#gold-grad)"/>
+      <path d="M274,52 L306,24 M278,24 L302,52" stroke-width="3.2" stroke-linecap="round"/>
+      <polygon points="288,34 366,34 352,46 274,46" fill="url(#leather-grad)"/>
+      <path d="M400,52 L432,24 M404,24 L428,52" stroke-width="3.2" stroke-linecap="round"/>
+      <polygon points="414,34 492,34 478,46 400,46" fill="url(#gold-grad)"/>
+    </g>
+  </g>
+
+  <!-- Unified Seamless Rhythmic Trotting Horse Stepping Over Cavaletti -->
+  <g transform="translate(324,96)">
+    <path d="M348,148 C386,138 416,162 422,212 C398,204 382,188 372,174 C360,164 350,158 342,156 Z" fill="url(#plum-grad)"/>
+    <!-- Far legs -->
+    <path d="M312,186 L328,236 L354,270 L342,276 L314,240 L294,190 Z" fill="#432747" opacity="0.82"/>
+    <path d="M174,174 L126,186 L108,230 L122,236 L140,200 L182,186 Z" fill="#432747" opacity="0.86"/>
+    <!-- Mane -->
+    <path d="M158,36 C192,42 216,74 218,116 L196,124 C202,94 190,62 158,46 Z" fill="url(#plum-grad)"/>
+    <!-- Single Seamless Body + Neck + Head -->
+    <path d="M144,34
+             L136,14 L150,26 L160,14 L164,34
+             C192,46 212,80 212,118
+             C212,126 220,132 234,132
+             C268,132 298,126 326,128
+             C350,130 364,146 362,172
+             C360,200 336,216 306,216
+             C268,216 222,212 188,200
+             C164,192 150,170 150,144
+             C150,124 152,106 146,92
+             C138,108 126,120 114,120
+             C104,120 100,110 104,98
+             C114,76 130,50 144,34 Z"
+          fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M168,50 C188,62 198,86 196,114" fill="none" stroke="url(#gold-grad)" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="133" cy="60" r="3" fill="#2D1445"/>
+    <circle cx="132" cy="59" r="1" fill="#FFFFFF"/>
+    <!-- Near legs -->
+    <path d="M180,188 L176,242 L168,288 L182,290 L190,242 L202,192 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M298,190 L274,230 L248,266 L260,274 L288,236 L318,196 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Bridle & Saddle -->
+    <path d="M142,38 L112,106 M114,108 C150,124 188,132 228,132" fill="none" stroke="url(#gold-grad)" stroke-width="2.1" stroke-linecap="round"/>
+    <path d="M220,128 C240,116 270,118 292,130 C290,152 274,168 254,168 C234,168 220,152 220,128 Z" fill="url(#leather-grad)" stroke="#2D1445" stroke-width="2.4"/>
+  </g>
+</svg>

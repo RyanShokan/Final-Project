@@ -3,35 +3,183 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#eaddf0">
-    <title>Purchase Membership | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=17) }}">
-    <script src="{{ url_for('static', filename='page-transition.js', v=4) }}" defer></script>
+    <meta name="theme-color" content="#2D1445">
+    <title>Membership | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=21) }}">
+    <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
 </head>
 <body>
-    <header class="site-header">
-        <a class="header-home" href="{{ url_for('home') }}">Home</a>
-        <nav class="header-actions" aria-label="Account">
-            <a class="header-profile" href="{{ url_for('trainee_profile') }}">Profile</a>
-            <form class="header-logout-form" method="post" action="{{ url_for('logout') }}">
-                <button class="header-logout" type="submit">Log out</button>
-            </form>
-        </nav>
-    </header>
+    {% set nav = get_page_navigation('purchase') %}
+    {% include 'partials/navbar.html' %}
 
-    <main class="auth-main">
-        <section class="auth-panel" aria-labelledby="purchase-heading">
-            <p class="eyebrow">Membership</p>
-            <h1 class="auth-title" id="purchase-heading">Purchase or Renew</h1>
-            <p class="auth-description">
-                Your account is approved for membership purchases. Current effective status:
-                <strong>{{ membership.effective_status }}</strong>.
-            </p>
-            <p class="helper-note">{{ membership.status_note }}</p>
-            <div class="profile-inline-actions">
-                <a class="button button-secondary" href="{{ url_for('trainee_profile') }}">Back to profile</a>
+    <main class="purchase-main">
+        <section class="workouts-hero" aria-labelledby="purchase-heading">
+            <div class="workouts-hero-copy">
+                <p class="eyebrow">FITTAU Membership</p>
+                <h1 class="profile-title" id="purchase-heading">Choose Your <span>Membership</span></h1>
+                <p class="profile-subtitle">
+                    {% if is_admin %}
+                        Review live studio membership plans as seen by approved trainees, or adjust pricing anytime from your Admin Console.
+                    {% elif is_renewal %}
+                        Extend your studio membership seamlessly—your new period will automatically begin on <strong>{{ next_start_display }}</strong>.
+                    {% else %}
+                        Select a Monthly or Yearly plan for full access to studio workouts, trainers, and difficulty levels.
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="workouts-tier-panel">
+                {% if is_admin %}
+                    <span class="tier-pill tier-member">Administrator Preview</span>
+                    <div class="workouts-tier-actions">
+                        <a class="button button-primary button-compact" href="{{ url_for('trainee_profile', section='membership-plans') }}">Edit plan prices</a>
+                    </div>
+                {% else %}
+                    <span class="status-badge status-{{ membership.status_variant }}">
+                        Membership: {{ membership.effective_status }}
+                    </span>
+                    <div class="workouts-tier-actions">
+                        <a class="button button-secondary button-compact" href="{{ url_for('trainee_profile') }}">Back to profile</a>
+                    </div>
+                {% endif %}
             </div>
         </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack" aria-live="polite">
+                    {% for category, message in messages %}
+                        <p class="form-message {{ 'form-success' if category == 'success' else 'form-error' }}" role="{{ 'status' if category == 'success' else 'alert' }}">
+                            {{ message }}
+                        </p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if not is_admin and not health_signed %}
+            <div class="membership-notice-bar" role="status">
+                <p>
+                    <strong>Health declaration reminder:</strong> You can purchase a membership now, and signing your health declaration on your profile will immediately activate full member status.
+                </p>
+                <a class="button button-secondary button-compact" href="{{ url_for('trainee_profile') }}">Sign declaration</a>
+            </div>
+        {% endif %}
+
+        <section class="membership-plan-grid" aria-label="Membership plans">
+            {% for plan in plans %}
+                <article class="membership-plan-card{{ ' membership-plan-featured' if plan.is_yearly else '' }}" style="--card-index: {{ loop.index0 }};">
+                    <div class="plan-card-header">
+                        <span class="workout-kind-pill {{ 'kind-special' if plan.is_yearly else 'kind-regular' }}">
+                            {{ 'Best Value · ' ~ plan.duration_label if plan.is_yearly else 'Flexible · ' ~ plan.duration_label }}
+                        </span>
+                        {% if plan.has_discount and plan.savings_display %}
+                            <span class="plan-savings-pill">{{ plan.savings_display }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="plan-title-block">
+                        <h2>{{ plan.plan_name }} Membership</h2>
+                        <p class="plan-tagline">{{ plan.tagline }}</p>
+                    </div>
+
+                    <div class="plan-price-block">
+                        {% if plan.has_discount and plan.regular_price_display %}
+                            <div class="plan-compare-row">
+                                <span class="plan-regular-price" aria-label="Regular 12-month price {{ plan.regular_price_display }}">
+                                    {{ plan.regular_price_display }}
+                                </span>
+                                <span class="plan-compare-note">12 months regular</span>
+                            </div>
+                        {% endif %}
+
+                        <div class="plan-price-row">
+                            <span class="plan-price-amount">
+                                {{ plan.price_display }}{% if plan.discount_footnote %}<sup class="plan-asterisk" aria-hidden="true">*</sup>{% endif %}
+                            </span>
+                            <span class="plan-price-period">{{ plan.period_label }}</span>
+                        </div>
+
+                        {% if plan.discount_footnote %}
+                            <p class="plan-footnote">{{ plan.discount_footnote }}</p>
+                        {% elif plan.monthly_equivalent_display %}
+                            <p class="plan-footnote">{{ plan.monthly_equivalent_display }}</p>
+                        {% else %}
+                            <p class="plan-footnote">Billed per single month · Renew anytime</p>
+                        {% endif %}
+                    </div>
+
+                    <ul class="plan-benefits-list">
+                        {% if plan.is_yearly %}
+                            <li>12 continuous months of full FITTAU studio access</li>
+                            <li>Up to 3 regular workouts every week</li>
+                            <li>2 complimentary special trainings each month (24 / year)</li>
+                            <li>Full workout details, live spot availability &amp; difficulty levels</li>
+                        {% else %}
+                            <li>1 full month of FITTAU studio access</li>
+                            <li>Up to 3 regular workouts every week</li>
+                            <li>2 complimentary special training sessions per month</li>
+                            <li>Full workout details, live spot availability &amp; difficulty levels</li>
+                        {% endif %}
+                    </ul>
+
+                    <div class="plan-card-footer">
+                        {% if is_admin %}
+                            <a class="button {{ 'button-primary' if plan.is_yearly else 'button-secondary' }} plan-submit-btn" href="{{ url_for('trainee_profile', section='membership-plans') }}">
+                                Update {{ plan.plan_name }} price
+                            </a>
+                        {% elif already_purchased_today %}
+                            <button class="button {{ 'button-primary' if plan.is_yearly else 'button-secondary' }} plan-submit-btn" type="button" disabled aria-disabled="true">
+                                Purchased today
+                            </button>
+                            <p class="plan-action-hint">One membership purchase is allowed per day.</p>
+                        {% else %}
+                            <form class="plan-purchase-form" method="post" action="{{ url_for('trainee_purchase') }}">
+                                <input type="hidden" name="plan_name" value="{{ plan.plan_name }}">
+                                <button class="button {{ 'button-primary' if plan.is_yearly else 'button-secondary' }} plan-submit-btn" type="submit">
+                                    {{ 'Renew ' if is_renewal else 'Purchase ' }}{{ plan.plan_name }} · {{ plan.price_display }}
+                                </button>
+                            </form>
+                            <p class="plan-action-hint">Starts {{ next_start_display }}</p>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </section>
+
+        {% if not is_admin and recent_purchases %}
+            <section class="profile-card purchase-history-card" aria-labelledby="purchase-history-heading">
+                <div class="profile-card-header">
+                    <div>
+                        <p class="card-kicker">Your records</p>
+                        <h2 id="purchase-history-heading">Recent Membership Purchases</h2>
+                    </div>
+                    <span class="readonly-pill">{{ recent_purchases|length }} on file</span>
+                </div>
+                <div class="admin-list">
+                    {% for item in recent_purchases %}
+                        <article class="admin-item">
+                            <div class="admin-item-main">
+                                <div class="admin-item-title-row">
+                                    <h3>{{ item.plan_name }} Membership</h3>
+                                    <span class="readonly-pill">{{ item.amount_paid }}</span>
+                                </div>
+                                <dl class="admin-meta-grid">
+                                    <div>
+                                        <dt>Coverage period</dt>
+                                        <dd>{{ item.start_date }} – {{ item.end_date }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Purchased on</dt>
+                                        <dd>{{ item.purchase_date }}</dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
     </main>
 </body>
 </html>

@@ -3,11 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Title</title>
-    <link rel="stylesheet" href="../../static/style.css?v=15">
-    <script src="../../static/page-transition.js?v=3" defer></script>
+    <meta name="theme-color" content="#2D1445">
+    <title>Schedule Workout | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=18) }}">
+    <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
 </head>
 <body>
-
+    {% set nav = get_page_navigation('admin_schedule') %}
+    {% include 'partials/navbar.html' %}
 </body>
 </html>

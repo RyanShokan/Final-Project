@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg-wash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F1FA"/>
+      <stop offset="55%" stop-color="#ECE1F4"/>
+      <stop offset="100%" stop-color="#E1D1EC"/>
+    </linearGradient>
+    <radialGradient id="gold-glow" cx="70%" cy="48%" r="52%">
+      <stop offset="0%" stop-color="#DFC47B" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#C8B896" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#F1EBF7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plum-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A2A59"/>
+      <stop offset="60%" stop-color="#311647"/>
+      <stop offset="100%" stop-color="#220E34"/>
+    </linearGradient>
+    <linearGradient id="horse-ivory" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#F3EBF8"/>
+      <stop offset="100%" stop-color="#DFCFE8"/>
+    </linearGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E7CF8B"/>
+      <stop offset="50%" stop-color="#C8A24A"/>
+      <stop offset="100%" stop-color="#9A762F"/>
+    </linearGradient>
+    <linearGradient id="leather-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#BA8858"/>
+      <stop offset="55%" stop-color="#93623B"/>
+      <stop offset="100%" stop-color="#6B4326"/>
+    </linearGradient>
+    <pattern id="etch-lines" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#432747" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#bg-wash)"/>
+  <rect width="800" height="500" fill="url(#gold-glow)"/>
+  <rect width="800" height="500" fill="url(#etch-lines)"/>
+
+  <!-- Centered Core Alignment Axis & Concentric Posture Rings -->
+  <g fill="none" stroke="url(#gold-grad)">
+    <line x1="560" y1="42" x2="560" y2="458" stroke-width="1.8" stroke-dasharray="8 6" stroke-opacity="0.72"/>
+    <circle cx="560" cy="240" r="172" stroke-width="1.4" stroke-opacity="0.4"/>
+    <circle cx="560" cy="240" r="130" stroke-width="2" stroke-opacity="0.62"/>
+    <circle cx="560" cy="240" r="88" stroke-width="1.3" stroke-dasharray="5 5" stroke-opacity="0.52"/>
+    <line x1="370" y1="240" x2="750" y2="240" stroke-width="1.2" stroke-opacity="0.38"/>
+  </g>
+
+  <g transform="translate(560,64)" fill="url(#gold-grad)" opacity="0.82">
+    <path d="M0,-8 L2.1,-2.2 L8.2,-2.2 L3.2,1.5 L5,7.4 L0,3.8 L-5,7.4 L-3.2,1.5 L-8.2,-2.2 L-2.1,-2.2 Z"/>
+    <path transform="translate(-26,8) scale(0.65)" d="M0,-8 L2.1,-2.2 L8.2,-2.2 L3.2,1.5 L5,7.4 L0,3.8 L-5,7.4 L-3.2,1.5 L-8.2,-2.2 L-2.1,-2.2 Z"/>
+    <path transform="translate(26,8) scale(0.65)" d="M0,-8 L2.1,-2.2 L8.2,-2.2 L3.2,1.5 L5,7.4 L0,3.8 L-5,7.4 L-3.2,1.5 L-8.2,-2.2 L-2.1,-2.2 Z"/>
+  </g>
+
+  <!-- Subtle Curved Horse Back Silhouette Beneath Saddle -->
+  <path d="M320,270 C395,244 468,256 560,256 C652,256 716,242 790,264 L790,404 C690,382 430,386 320,406 Z"
+        fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="2.6" opacity="0.72"/>
+
+  <!-- Heritage Ribbon Sweep -->
+  <path d="M352,312 C428,286 692,286 768,312 L750,350 C680,326 440,326 370,350 Z"
+        fill="url(#plum-grad)" opacity="0.82" stroke="url(#gold-grad)" stroke-width="1.8"/>
+
+  <!-- Classic Leather Dressage Saddle & Gold Stirrup Centerpiece -->
+  <g transform="translate(432,120)">
+    <path d="M30,108 L226,104 L232,222 L26,222 Z" fill="#432747" opacity="0.86" stroke="url(#gold-grad)" stroke-width="2.4"/>
+    <path d="M40,118 L216,114 L221,212 L36,212 Z" fill="none" stroke="#E7CF8B" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <path d="M44,104 C56,64 86,52 110,78 C132,100 166,100 188,82 C208,66 226,74 230,104 C224,148 206,184 176,196 C140,208 92,202 64,176 C44,158 38,132 44,104 Z"
+          fill="url(#leather-grad)" stroke="#2D1445" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M72,116 C98,108 158,108 192,120 C196,158 178,186 146,192 C110,198 76,174 72,116 Z" fill="#A9774A" stroke="#2D1445" stroke-width="2.2"/>
+    <path d="M84,124 C106,118 152,118 180,126 C182,154 166,178 142,182 C114,186 88,166 84,124 Z" fill="none" stroke="#E7CF8B" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <rect x="122" y="128" width="12" height="122" rx="3" fill="#6B4326" stroke="#2D1445" stroke-width="2"/>
+    <path d="M128,248 C108,248 100,268 102,286 C104,296 152,296 154,286 C156,268 148,248 128,248 Z" fill="none" stroke="url(#gold-grad)" stroke-width="5.5" stroke-linejoin="round"/>
+    <path d="M128,248 C108,248 100,268 102,286 C104,296 152,296 154,286 C156,268 148,248 128,248 Z" fill="none" stroke="#2D1445" stroke-width="1.8" stroke-linejoin="round"/>
+    <line x1="104" y1="286" x2="152" y2="286" stroke="#2D1445" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="128" cy="84" r="7" fill="url(#gold-grad)" stroke="#2D1445" stroke-width="2"/>
+    <circle cx="128" cy="84" r="18" fill="none" stroke="url(#gold-grad)" stroke-width="1.6" opacity="0.8"/>
+  </g>
+</svg>

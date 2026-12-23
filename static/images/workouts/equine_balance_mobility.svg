@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg-wash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F1FA"/>
+      <stop offset="55%" stop-color="#ECE1F4"/>
+      <stop offset="100%" stop-color="#DFCEE9"/>
+    </linearGradient>
+    <radialGradient id="gold-glow" cx="72%" cy="48%" r="52%">
+      <stop offset="0%" stop-color="#DFC47B" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#C8B896" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F1EBF7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plum-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A2A59"/>
+      <stop offset="60%" stop-color="#311647"/>
+      <stop offset="100%" stop-color="#220E34"/>
+    </linearGradient>
+    <linearGradient id="horse-ivory" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="62%" stop-color="#F4EDF9"/>
+      <stop offset="100%" stop-color="#DECDE8"/>
+    </linearGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8D18E"/>
+      <stop offset="50%" stop-color="#C8A24A"/>
+      <stop offset="100%" stop-color="#9A762F"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#bg-wash)"/>
+  <rect width="800" height="500" fill="url(#gold-glow)"/>
+
+  <!-- Flowing Golden Figure-8 Equilibrium Ribbons -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M335,256 C335,146 468,134 555,250 C642,366 768,354 768,244 C768,134 642,146 555,250 C468,354 335,366 335,256 Z"
+          stroke="url(#gold-grad)" stroke-width="2.8" stroke-opacity="0.7"/>
+    <path d="M362,256 C362,172 472,162 555,250 C638,338 742,328 742,244 C742,160 638,172 555,250 C472,328 362,338 362,256 Z"
+          stroke="#76577D" stroke-width="1.5" stroke-dasharray="7 6" stroke-opacity="0.5"/>
+  </g>
+
+  <g transform="translate(555,70)" fill="url(#gold-grad)" opacity="0.88">
+    <path d="M0,-9 L2.4,-2.4 L9.2,-2.4 L3.6,1.6 L5.6,8.2 L0,4.2 L-5.6,8.2 L-3.6,1.6 L-9.2,-2.4 L-2.4,-2.4 Z"/>
+    <path transform="translate(-28,8) scale(0.65)" d="M0,-9 L2.4,-2.4 L9.2,-2.4 L3.6,1.6 L5.6,8.2 L0,4.2 L-5.6,8.2 L-3.6,1.6 L-9.2,-2.4 L-2.4,-2.4 Z"/>
+    <path transform="translate(28,8) scale(0.65)" d="M0,-9 L2.4,-2.4 L9.2,-2.4 L3.6,1.6 L5.6,8.2 L0,4.2 L-5.6,8.2 L-3.6,1.6 L-9.2,-2.4 L-2.4,-2.4 Z"/>
+  </g>
+
+  <!-- Unified Seamless Supple Stretching Horse -->
+  <g transform="translate(328,102)">
+    <ellipse cx="222" cy="308" rx="164" ry="13" fill="#311647" opacity="0.16"/>
+    <path d="M348,158 C394,150 428,184 424,238 C420,274 398,296 378,306 C388,276 390,244 382,212 C376,188 362,174 340,172 Z" fill="url(#plum-grad)"/>
+    <path d="M360,170 C394,176 408,214 398,264" fill="none" stroke="#E8D18E" stroke-width="1.6"/>
+    <!-- Far legs -->
+    <path d="M184,192 L156,248 L142,298 L156,300 L174,250 L200,198 Z" fill="#432747" opacity="0.8"/>
+    <path d="M314,192 L324,248 L336,298 L322,300 L308,248 L296,198 Z" fill="#432747" opacity="0.8"/>
+    <!-- Flowing Mane along supple stretched crest -->
+    <path d="M90,94 C132,84 176,94 212,118 L192,126 C162,106 126,98 88,106 Z" fill="url(#plum-grad)"/>
+    <!-- Single Seamless Supple Body + Long Stretching Neck + Head -->
+    <path d="M74,98
+             L64,80 L82,90 L94,76 L98,94
+             C134,88 174,102 208,122
+             C248,126 286,120 318,122
+             C346,124 364,142 362,168
+             C360,196 336,214 306,216
+             C258,218 202,212 164,188
+             C144,174 128,154 110,152
+             C96,150 86,166 74,174
+             C62,182 48,176 48,162
+             C48,138 58,112 74,98 Z"
+          fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M102,104 C134,100 166,108 194,122" fill="none" stroke="url(#gold-grad)" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="70" cy="122" r="3" fill="#2D1445"/>
+    <circle cx="69" cy="121" r="1" fill="#FFFFFF"/>
+    <!-- Near legs -->
+    <path d="M190,194 L198,248 L210,302 L196,304 L182,250 L172,198 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M298,196 L280,248 L266,302 L280,304 L298,250 L320,200 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Golden Spine-to-Poll Supple Curve -->
+    <path d="M84,114 C134,104 190,126 250,136 C298,142 336,138 354,154" fill="none" stroke="url(#gold-grad)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>
+    <circle cx="250" cy="136" r="5.5" fill="url(#gold-grad)" stroke="#2D1445" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -3,56 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#eaddf0">
-    <title>{{ 'Admin Console | Fittau' if is_admin else 'Profile | Fittau' }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=17) }}">
-    <script src="{{ url_for('static', filename='page-transition.js', v=4) }}" defer></script>
+    <meta name="theme-color" content="#2D1445">
+    <title>{{ (active_section_meta.short_label ~ ' · Admin Console | Fittau') if (is_admin and active_section_meta) else ('Admin Console | Fittau' if is_admin else 'Profile | Fittau') }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=24) }}">
+    <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
 </head>
 <body>
-    <header class="site-header">
-        <a class="header-home" href="{{ url_for('home') }}">Home</a>
-        <nav class="header-actions" aria-label="Account">
-            {% if is_admin %}
-                <span class="role-badge" aria-label="Administrator account">Admin</span>
-            {% endif %}
-            <a class="header-profile is-current" href="{{ url_for('trainee_profile') }}" aria-current="page">Profile</a>
-            <form class="header-logout-form" method="post" action="{{ url_for('logout') }}">
-                <button class="header-logout" type="submit">Log out</button>
-            </form>
-        </nav>
-    </header>
+    {% set nav = get_page_navigation('profile') %}
+    {% include 'partials/navbar.html' %}
 
     <main class="profile-main">
         {% if is_admin and admin_data %}
             <section class="profile-intro admin-intro" aria-labelledby="admin-heading">
                 <div>
-                    <p class="eyebrow">Administrator Console</p>
-                    <h1 class="profile-title" id="admin-heading">{{ profile.full_name }}</h1>
+                    <p class="eyebrow">
+                        {% if active_section_meta %}
+                            Administrator Console · {{ active_section_meta.short_label }}
+                        {% else %}
+                            Administrator Console
+                        {% endif %}
+                    </p>
+                    <h1 class="profile-title" id="admin-heading">
+                        {{ active_section_meta.title if active_section_meta else profile.full_name }}
+                    </h1>
                     <p class="profile-subtitle">
-                        Approve pending trainee accounts, manage studio trainers and their certifications, assign workouts, and maintain the special trainings catalog.
+                        {% if active_section_meta %}
+                            Showing only {{ active_section_meta.title }}. Press <strong>Admin Console</strong> anytime to return to the full overview with all studio data.
+                        {% else %}
+                            Approve pending trainee accounts, manage studio trainers and their certifications, assign workouts, maintain the special trainings catalog, and update membership pricing.
+                        {% endif %}
                     </p>
                 </div>
                 <div class="admin-intro-actions">
+                    {% if active_section %}
+                        <a class="button button-primary button-compact" href="{{ url_for('trainee_profile') }}">
+                            <svg class="btn-inline-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M15 18l-6-6 6-6"></path>
+                            </svg>
+                            <span>Admin Console</span>
+                        </a>
+                    {% endif %}
                     <a class="button button-secondary button-compact" href="{{ url_for('change_password') }}">Change password</a>
                 </div>
             </section>
 
             <nav class="admin-summary-bar" aria-label="Admin sections">
-                <a class="summary-chip" href="#pending-users">
+                <a class="summary-chip{{ ' is-active' if active_section == 'pending-users' else '' }}" href="{{ url_for('trainee_profile', section='pending-users') }}" {% if active_section == 'pending-users' %}aria-current="page"{% endif %}>
                     <span class="summary-chip-value">{{ admin_data.pending_users|length }}</span>
                     <span class="summary-chip-label">Pending approvals</span>
                 </a>
-                <a class="summary-chip" href="#trainers">
+                <a class="summary-chip{{ ' is-active' if active_section == 'trainers' else '' }}" href="{{ url_for('trainee_profile', section='trainers') }}" {% if active_section == 'trainers' %}aria-current="page"{% endif %}>
                     <span class="summary-chip-value">{{ admin_data.active_trainers|length }}</span>
                     <span class="summary-chip-label">Active trainers</span>
                 </a>
-                <a class="summary-chip" href="#workout-assignments">
+                <a class="summary-chip{{ ' is-active' if active_section == 'workout-assignments' else '' }}" href="{{ url_for('trainee_profile', section='workout-assignments') }}" {% if active_section == 'workout-assignments' %}aria-current="page"{% endif %}>
                     <span class="summary-chip-value">{{ admin_data.upcoming_workouts|length }}</span>
                     <span class="summary-chip-label">Upcoming workouts</span>
                 </a>
-                <a class="summary-chip" href="#special-trainings">
+                <a class="summary-chip{{ ' is-active' if active_section == 'special-trainings' else '' }}" href="{{ url_for('trainee_profile', section='special-trainings') }}" {% if active_section == 'special-trainings' %}aria-current="page"{% endif %}>
                     <span class="summary-chip-value">{{ admin_data.special_trainings|length }}</span>
                     <span class="summary-chip-label">Special trainings</span>
+                </a>
+                <a class="summary-chip{{ ' is-active' if active_section == 'membership-plans' else '' }}" href="{{ url_for('trainee_profile', section='membership-plans') }}" {% if active_section == 'membership-plans' %}aria-current="page"{% endif %}>
+                    <span class="summary-chip-value">{{ admin_data.membership_plans|length }}</span>
+                    <span class="summary-chip-label">Membership plans</span>
                 </a>
             </nav>
 
@@ -69,6 +83,7 @@
             {% endwith %}
 
             <div class="admin-sections">
+                {% if not active_section or active_section == 'pending-users' %}
                 <section class="profile-card" id="pending-users" aria-labelledby="pending-users-heading">
                     <div class="profile-card-header">
                         <div>
@@ -112,6 +127,7 @@
                                     </div>
                                     <div class="admin-item-actions">
                                         <form method="post" action="{{ url_for('admin_approve_user', user_id=pending.id) }}">
+                                            <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                                             <button class="button button-primary button-compact" type="submit">Approve</button>
                                         </form>
                                     </div>
@@ -124,7 +140,9 @@
                         </p>
                     {% endif %}
                 </section>
+                {% endif %}
 
+                {% if not active_section or active_section == 'trainers' %}
                 <section class="profile-card" id="trainers" aria-labelledby="trainers-heading">
                     <div class="profile-card-header">
                         <div>
@@ -139,6 +157,7 @@
                     <div class="admin-subpanel">
                         <h3>Add a new trainer</h3>
                         <form class="admin-form" method="post" action="{{ url_for('admin_add_trainer') }}">
+                            <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                             <div class="admin-form-grid">
                                 <div class="form-field">
                                     <label for="trainer-id-number">National ID</label>
@@ -230,6 +249,7 @@
                                             </div>
                                             <div class="admin-item-actions">
                                                 <form method="post" action="{{ url_for('admin_remove_trainer', trainer_id=trainer.id) }}">
+                                                    <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                                                     <button class="button button-danger button-compact" type="submit">Remove trainer</button>
                                                 </form>
                                             </div>
@@ -239,6 +259,7 @@
                                             <details class="inline-drawer">
                                                 <summary>Update certifications</summary>
                                                 <form class="cert-update-form" method="post" action="{{ url_for('admin_update_trainer_certifications', trainer_id=trainer.id) }}">
+                                                    <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                                                     <div class="cert-checkbox-grid">
                                                         {% for training in admin_data.special_trainings %}
                                                             <label class="cert-checkbox">
@@ -302,7 +323,9 @@
                         </div>
                     {% endif %}
                 </section>
+                {% endif %}
 
+                {% if not active_section or active_section == 'workout-assignments' %}
                 <section class="profile-card" id="workout-assignments" aria-labelledby="workout-assignments-heading">
                     <div class="profile-card-header">
                         <div>
@@ -316,6 +339,7 @@
                         <h3>Schedule &amp; assign a trainer</h3>
                         {% if admin_data.active_trainers %}
                             <form class="admin-form" id="assign-workout-form" method="post" action="{{ url_for('admin_assign_workout') }}">
+                                <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                                 <div class="admin-form-grid">
                                     <div class="form-field">
                                         <label for="workout-date">Workout date</label>
@@ -421,6 +445,7 @@
                                         <div class="admin-item-actions">
                                             {% if workout.eligible_trainers %}
                                                 <form class="inline-replace-form" method="post" action="{{ url_for('admin_replace_workout_trainer', workout_id=workout.id) }}">
+                                                    <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                                                     <select name="trainer_id" aria-label="Replacement trainer" required>
                                                         {% for candidate in workout.eligible_trainers %}
                                                             <option value="{{ candidate.id }}" {% if candidate.id == workout.trainer_id %}selected{% endif %}>
@@ -442,7 +467,9 @@
                         {% endif %}
                     </div>
                 </section>
+                {% endif %}
 
+                {% if not active_section or active_section == 'special-trainings' %}
                 <section class="profile-card" id="special-trainings" aria-labelledby="special-trainings-heading">
                     <div class="profile-card-header">
                         <div>
@@ -455,6 +482,7 @@
                     <div class="admin-subpanel">
                         <h3>Add a new special training</h3>
                         <form class="admin-form" method="post" action="{{ url_for('admin_add_special_training') }}">
+                            <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                             <div class="admin-form-grid">
                                 <div class="form-field">
                                     <label for="new-training-name">Training name</label>
@@ -492,6 +520,7 @@
                                             </span>
                                         </div>
                                         <form class="admin-form" method="post" action="{{ url_for('admin_update_special_training', training_id=training.id) }}">
+                                            <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                                             <div class="admin-form-grid">
                                                 <div class="form-field">
                                                     <label for="training-name-{{ training.id }}">Name</label>
@@ -555,6 +584,61 @@
                         {% endif %}
                     </div>
                 </section>
+                {% endif %}
+
+                {% if not active_section or active_section == 'membership-plans' %}
+                <section class="profile-card" id="membership-plans" aria-labelledby="membership-plans-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Subscription pricing</p>
+                            <h2 id="membership-plans-heading">Membership Plans &amp; Pricing</h2>
+                        </div>
+                        <span class="readonly-pill">{{ admin_data.membership_plans|length }} plans</span>
+                    </div>
+
+                    <p class="helper-note admin-section-note">
+                        Update the Monthly or Yearly membership price at any time. Changes apply immediately to new purchases while preserving amounts already paid on past purchases.
+                    </p>
+
+                    <div class="admin-list admin-plans-list">
+                        {% for plan in admin_data.membership_plans %}
+                            <article class="admin-item admin-item-stacked">
+                                <div class="admin-item-top">
+                                    <div class="admin-item-main">
+                                        <div class="admin-item-title-row">
+                                            <h4>{{ plan.plan_name }} Membership</h4>
+                                            <span class="readonly-pill">{{ plan.duration_label }}</span>
+                                            <span class="status-badge status-approved">{{ plan.price_display }} {{ plan.period_label }}</span>
+                                        </div>
+                                        {% if plan.discount_footnote %}
+                                            <p class="field-hint">{{ plan.discount_footnote }}{% if plan.savings_display %} · {{ plan.savings_display }}{% endif %}</p>
+                                        {% else %}
+                                            <p class="field-hint">{{ plan.tagline }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <form class="admin-plan-price-form" method="post" action="{{ url_for('admin_update_membership_plan', plan_name=plan.plan_name) }}">
+                                    <input type="hidden" name="return_section" value="{{ active_section or '' }}">
+                                    <div class="form-field">
+                                        <label for="plan-price-{{ plan.plan_name|lower }}">Price (₪)</label>
+                                        <input
+                                            id="plan-price-{{ plan.plan_name|lower }}"
+                                            name="price"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            value="{{ plan.price_input }}"
+                                            required
+                                        >
+                                    </div>
+                                    <button class="button button-primary button-compact" type="submit">Update {{ plan.plan_name }} price</button>
+                                </form>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endif %}
             </div>
 
             <script>

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg-wash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F1FA"/>
+      <stop offset="55%" stop-color="#ECE1F4"/>
+      <stop offset="100%" stop-color="#DFCEE9"/>
+    </linearGradient>
+    <radialGradient id="gold-glow" cx="74%" cy="38%" r="52%">
+      <stop offset="0%" stop-color="#DFC47B" stop-opacity="0.4"/>
+      <stop offset="55%" stop-color="#C8B896" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F1EBF7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plum-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A2A59"/>
+      <stop offset="60%" stop-color="#311647"/>
+      <stop offset="100%" stop-color="#220E34"/>
+    </linearGradient>
+    <linearGradient id="horse-ivory" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="62%" stop-color="#F4EDF9"/>
+      <stop offset="100%" stop-color="#DECDE8"/>
+    </linearGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8D18E"/>
+      <stop offset="50%" stop-color="#C8A24A"/>
+      <stop offset="100%" stop-color="#9A762F"/>
+    </linearGradient>
+    <linearGradient id="leather-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#BA8858"/>
+      <stop offset="55%" stop-color="#93623B"/>
+      <stop offset="100%" stop-color="#6B4326"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#bg-wash)"/>
+  <rect width="800" height="500" fill="url(#gold-glow)"/>
+
+  <!-- Golden Sun Halo -->
+  <circle cx="635" cy="118" r="66" fill="url(#gold-grad)" opacity="0.26"/>
+  <circle cx="635" cy="118" r="46" fill="none" stroke="url(#gold-grad)" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.68"/>
+
+  <!-- Layered Rolling Hills -->
+  <path d="M0,342 Q190,262 390,310 T800,274 L800,500 L0,500 Z" fill="#C9B4D8" opacity="0.38"/>
+  <path d="M0,384 Q230,322 465,360 T800,332 L800,500 L0,500 Z" fill="#8C6B9B" opacity="0.30"/>
+  <path d="M0,424 Q270,374 545,402 T800,382 L800,500 L0,500 Z" fill="#432747" opacity="0.26"/>
+
+  <!-- Winding Golden Trail -->
+  <path d="M120,486 C260,432 395,418 525,390 C615,370 698,356 800,348" fill="none" stroke="url(#gold-grad)" stroke-width="3.4" stroke-linecap="round" opacity="0.78"/>
+  <path d="M180,494 C310,446 435,430 555,404" fill="none" stroke="#E8D18E" stroke-width="1.5" stroke-dasharray="8 6" opacity="0.65"/>
+
+  <!-- Engraved Oak Branch -->
+  <g transform="translate(712,86)" fill="#432747" opacity="0.52" stroke="#2D1445" stroke-width="1.4">
+    <path d="M0,210 C-8,140 12,70 40,10" fill="none" stroke="url(#gold-grad)" stroke-width="2.6"/>
+    <path d="M18,74 C-18,62 -24,36 6,34 C14,48 22,58 18,74 Z"/>
+    <path d="M10,118 C-28,112 -32,82 -2,78 C8,92 14,104 10,118 Z"/>
+    <path d="M26,102 C56,88 64,62 34,62 C26,76 22,88 26,102 Z"/>
+    <path d="M16,154 C50,144 58,118 28,116 C20,130 16,142 16,154 Z"/>
+  </g>
+
+  <!-- Unified Seamless Forward-Striding Endurance Horse -->
+  <g transform="translate(310,134)">
+    <ellipse cx="212" cy="246" rx="160" ry="12" fill="#2D1445" opacity="0.18"/>
+    <path d="M338,114 C380,98 422,114 442,152 C412,148 388,160 366,152 C352,146 340,134 334,122 Z" fill="url(#plum-grad)"/>
+    <!-- Far legs -->
+    <path d="M164,144 L110,186 L66,218 L76,228 L124,194 L178,154 Z" fill="#432747" opacity="0.82"/>
+    <path d="M310,152 L342,198 L376,234 L364,240 L326,200 L296,156 Z" fill="#432747" opacity="0.82"/>
+    <!-- Streaming Mane -->
+    <path d="M98,42 C136,42 174,60 206,84 L182,88 C156,68 126,54 94,54 Z" fill="url(#plum-grad)"/>
+    <!-- Single Seamless Body + Forward Neck + Head -->
+    <path d="M82,42
+             L76,22 L92,36 L102,24 L106,42
+             C140,46 174,66 202,84
+             C238,88 272,82 302,82
+             C332,82 354,96 352,120
+             C350,146 328,162 298,164
+             C248,168 186,166 150,148
+             C134,132 122,108 106,102
+             C90,96 74,108 58,108
+             C46,108 40,98 46,84
+             C56,62 68,48 82,42 Z"
+          fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M110,52 C140,56 168,70 192,84" fill="none" stroke="url(#gold-grad)" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="72" cy="64" r="3" fill="#2D1445"/>
+    <circle cx="71" cy="63" r="1" fill="#FFFFFF"/>
+    <!-- Near legs -->
+    <path d="M174,150 L156,200 L132,240 L146,242 L172,202 L194,154 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M296,152 L282,200 L256,240 L270,242 L298,202 L320,156 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M80,48 L50,96 M56,98 C102,104 156,98 212,96" fill="none" stroke="url(#gold-grad)" stroke-width="2.1"/>
+    <path d="M202,86 C224,74 256,76 282,88 C280,112 262,126 238,126 C216,126 202,110 202,86 Z" fill="url(#leather-grad)" stroke="#2D1445" stroke-width="2.4"/>
+  </g>
+</svg>

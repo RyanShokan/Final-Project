@@ -1,5 +1,5 @@
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const transitionDelay = reducedMotion ? 0 : 150;
+const transitionDelay = reducedMotion ? 0 : 220;
 let navigationStarted = false;
 
 function startTransition(destination) {

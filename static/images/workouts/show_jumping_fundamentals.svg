@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg-wash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6F1FA"/>
+      <stop offset="55%" stop-color="#ECE1F4"/>
+      <stop offset="100%" stop-color="#E1D1EC"/>
+    </linearGradient>
+    <radialGradient id="gold-glow" cx="72%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#DFC47B" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#C8B896" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#F1EBF7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plum-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A2A59"/>
+      <stop offset="60%" stop-color="#311647"/>
+      <stop offset="100%" stop-color="#220E34"/>
+    </linearGradient>
+    <linearGradient id="horse-ivory" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#F3EBF8"/>
+      <stop offset="100%" stop-color="#DFCFE8"/>
+    </linearGradient>
+    <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E7CF8B"/>
+      <stop offset="50%" stop-color="#C8A24A"/>
+      <stop offset="100%" stop-color="#9A762F"/>
+    </linearGradient>
+    <linearGradient id="leather-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#BA8858"/>
+      <stop offset="55%" stop-color="#93623B"/>
+      <stop offset="100%" stop-color="#6B4326"/>
+    </linearGradient>
+    <pattern id="etch-lines" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#432747" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#bg-wash)"/>
+  <rect width="800" height="500" fill="url(#gold-glow)"/>
+  <rect width="800" height="500" fill="url(#etch-lines)"/>
+
+  <!-- Parabolic golden flight trajectory arcs -->
+  <g fill="none" stroke="url(#gold-grad)" stroke-linecap="round">
+    <path d="M240,392 Q500,48 765,332" stroke-width="2.2" stroke-dasharray="10 8" stroke-opacity="0.65"/>
+    <path d="M280,414 Q505,96 735,355" stroke-width="1.3" stroke-opacity="0.4"/>
+  </g>
+
+  <g transform="translate(530,66)" fill="url(#gold-grad)" opacity="0.82">
+    <path d="M0,-8 L2.1,-2.2 L8.2,-2.2 L3.2,1.5 L5,7.4 L0,3.8 L-5,7.4 L-3.2,1.5 L-8.2,-2.2 L-2.1,-2.2 Z"/>
+    <path transform="translate(-26,8) scale(0.65)" d="M0,-8 L2.1,-2.2 L8.2,-2.2 L3.2,1.5 L5,7.4 L0,3.8 L-5,7.4 L-3.2,1.5 L-8.2,-2.2 L-2.1,-2.2 Z"/>
+    <path transform="translate(26,8) scale(0.65)" d="M0,-8 L2.1,-2.2 L8.2,-2.2 L3.2,1.5 L5,7.4 L0,3.8 L-5,7.4 L-3.2,1.5 L-8.2,-2.2 L-2.1,-2.2 Z"/>
+  </g>
+
+  <!-- Show-Jumping Fence -->
+  <g transform="translate(390,260)">
+    <ellipse cx="145" cy="176" rx="175" ry="13" fill="#311647" opacity="0.14"/>
+    <rect x="42" y="28" width="16" height="146" rx="3" fill="url(#plum-grad)" stroke="#2D1445" stroke-width="2"/>
+    <circle cx="50" cy="20" r="8" fill="url(#gold-grad)" stroke="#2D1445" stroke-width="1.8"/>
+    <path d="M18,174 L42,110 L42,174 Z" fill="url(#plum-grad)" opacity="0.72"/>
+    <rect x="234" y="14" width="16" height="160" rx="3" fill="url(#plum-grad)" stroke="#2D1445" stroke-width="2"/>
+    <circle cx="242" cy="6" r="8" fill="url(#gold-grad)" stroke="#2D1445" stroke-width="1.8"/>
+    <path d="M276,174 L250,104 L250,174 Z" fill="url(#plum-grad)" opacity="0.72"/>
+    <g transform="rotate(-3, 145, 58)">
+      <rect x="48" y="48" width="196" height="15" rx="7" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="2.4"/>
+      <rect x="78" y="49" width="32" height="13" fill="url(#gold-grad)"/>
+      <rect x="142" y="49" width="32" height="13" fill="url(#plum-grad)"/>
+      <rect x="202" y="49" width="26" height="13" fill="url(#gold-grad)"/>
+    </g>
+    <g transform="rotate(-3, 145, 106)">
+      <rect x="48" y="96" width="196" height="14" rx="7" fill="url(#leather-grad)" stroke="#2D1445" stroke-width="2.2"/>
+      <rect x="102" y="97" width="34" height="12" fill="url(#horse-ivory)"/>
+      <rect x="172" y="97" width="34" height="12" fill="url(#gold-grad)"/>
+    </g>
+    <path d="M62,174 C72,146 106,144 122,162 C136,142 174,142 188,162 C202,146 226,150 232,174 Z"
+          fill="#432747" opacity="0.62" stroke="#2D1445" stroke-width="2"/>
+  </g>
+
+  <!-- Soaring Horse Mid-Jump in Clean Bascule Arc -->
+  <g transform="translate(335,76) rotate(-14, 195, 130)">
+    <path d="M358,150 C398,138 432,150 456,182 C426,178 402,186 382,178 C368,172 356,166 352,158 Z" fill="url(#plum-grad)"/>
+    <path d="M366,156 C398,150 422,158 438,172" fill="none" stroke="#E7CF8B" stroke-width="1.6"/>
+
+    <!-- Tucked forelegs -->
+    <path d="M158,154 L126,192 L152,216 L166,204 L148,186 L176,158 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M144,146 L108,178 L128,202 L140,192 L126,174 L158,150 Z" fill="#432747" opacity="0.82"/>
+
+    <!-- Trailing hindlegs -->
+    <path d="M320,168 L354,218 L398,256 L408,244 L368,206 L340,158 Z" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M306,174 L334,224 L374,264 L384,254 L348,214 L322,166 Z" fill="#432747" opacity="0.78"/>
+
+    <!-- Athletic arched body & forward neck -->
+    <path d="M134,126 C122,94 114,72 94,64 C74,56 58,64 46,84 C38,98 42,110 54,112 C70,114 86,104 102,106 C118,108 134,128 148,148 C176,166 238,176 296,174 C332,172 356,158 358,136 C358,112 330,96 294,98 C252,100 202,102 164,98 C146,96 138,108 134,126 Z"
+          fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M84,60 L74,40 L94,54 L102,42 L106,58" fill="url(#horse-ivory)" stroke="#2D1445" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M104,58 C134,60 162,76 186,98" fill="none" stroke="#2D1445" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M112,64 C138,68 160,80 178,94" fill="none" stroke="url(#gold-grad)" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="74" cy="76" r="2.8" fill="#2D1445"/>
+
+    <path d="M84,62 L52,102 M56,104 C98,106 158,102 214,104" fill="none" stroke="url(#gold-grad)" stroke-width="2"/>
+    <path d="M204,98 C226,86 254,88 274,100 C272,120 256,136 234,136 C214,136 202,120 204,98 Z" fill="url(#leather-grad)" stroke="#2D1445" stroke-width="2.4"/>
+    <path d="M236,120 L236,152" stroke="#2D1445" stroke-width="2"/>
+    <circle cx="236" cy="156" r="5" fill="none" stroke="url(#gold-grad)" stroke-width="2.2"/>
+  </g>
+</svg>
