@@ -31,7 +31,7 @@
                         type="text"
                         inputmode="numeric"
                         autocomplete="off"
-                        maxlength="32"
+                        maxlength="9"
                         required
                     >
                 </div>
@@ -66,7 +66,7 @@
                         type="tel"
                         placeholder="e.g. 050-1234567"
                         autocomplete="tel"
-                        maxlength="32"
+                        maxlength="20"
                         required
                     >
                 </div>
@@ -81,7 +81,7 @@
                         name="first_name"
                         type="text"
                         autocomplete="given-name"
-                        maxlength="100"
+                        maxlength="50"
                         required
                     >
                 </div>
@@ -92,7 +92,7 @@
                         name="last_name"
                         type="text"
                         autocomplete="family-name"
-                        maxlength="100"
+                        maxlength="50"
                         required
                     >
                 </div>
@@ -110,7 +110,7 @@
                         </div>
                         <div class="form-field">
                             <label for="house-number">Home number</label>
-                            <input id="house-number" name="house_number" type="text" autocomplete="address-line2" maxlength="32" required>
+                            <input id="house-number" name="house_number" type="text" autocomplete="address-line2" maxlength="10" required>
                         </div>
                     </div>
                 </div>
@@ -167,7 +167,7 @@
                 style: "form-error"
             },
             invalid_id: {
-                text: "The ID number must be 32 characters or fewer.",
+                text: "The ID number must be 9 characters or fewer.",
                 style: "form-error"
             },
             invalid_phone: {

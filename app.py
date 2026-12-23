@@ -1,10 +1,12 @@
 import calendar
+import json
 import math
 import os
+import re
 import secrets
 import sqlite3
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import date, datetime, time as dt_time, timedelta
 from functools import wraps
 from pathlib import Path
 
@@ -12,14 +14,24 @@ from flask import Flask, abort, flash, g, redirect, render_template, request, se
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import (
-    ensure_admin_users,
     get_connection,
     initialize_database,
-    seed_sample_workouts_data,
+    seed_database_from_sql,
 )
 
 
 DEFAULT_ADMIN_EMAILS = ("ryanshowgan2003@gmail.com",)
+WORKOUT_DURATION_MINUTES = 60
+
+DAY_NAME_TO_SUNDAY_INDEX = {
+    "Sunday": 0,
+    "Monday": 1,
+    "Tuesday": 2,
+    "Wednesday": 3,
+    "Thursday": 4,
+    "Friday": 5,
+    "Saturday": 6,
+}
 
 
 def load_admin_emails():
@@ -33,6 +45,64 @@ def load_admin_emails():
     }
 
 
+def verify_password(stored_password, candidate_password):
+    if not stored_password or candidate_password is None:
+        return False
+    if stored_password.startswith(("scrypt:", "pbkdf2:")):
+        return check_password_hash(stored_password, candidate_password)
+    return secrets.compare_digest(stored_password, candidate_password)
+
+
+def slugify_identifier(text):
+    slug = re.sub(r"[^a-z0-9]+", "-", str(text).casefold()).strip("-")
+    return slug or "item"
+
+
+def to_iso_date(raw_value):
+    if raw_value is None or raw_value == "":
+        return ""
+    if isinstance(raw_value, datetime):
+        return raw_value.date().isoformat()
+    if isinstance(raw_value, date):
+        return raw_value.isoformat()
+    return str(raw_value)[:10]
+
+
+def format_time_hhmmss(raw_time):
+    if raw_time is None or raw_time == "":
+        return ""
+    if isinstance(raw_time, timedelta):
+        total_seconds = int(raw_time.total_seconds()) % (24 * 3600)
+        hours, rem = divmod(total_seconds, 3600)
+        minutes, seconds = divmod(rem, 60)
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+    if isinstance(raw_time, dt_time):
+        return raw_time.strftime("%H:%M:%S")
+    parts = str(raw_time).split(":")
+    try:
+        if len(parts) == 2:
+            return f"{int(parts[0]):02d}:{int(parts[1]):02d}:00"
+        if len(parts) >= 3:
+            return f"{int(parts[0]):02d}:{int(parts[1]):02d}:{int(parts[2]):02d}"
+    except ValueError:
+        pass
+    return str(raw_time)
+
+
+def format_time_hhmm(raw_time):
+    hhmmss = format_time_hhmmss(raw_time)
+    return hhmmss[:5] if len(hhmmss) >= 5 else hhmmss
+
+
+def compute_end_time_hhmm(raw_start_time, duration_minutes=WORKOUT_DURATION_MINUTES):
+    start_minutes = time_to_minutes(raw_start_time)
+    if start_minutes < 0:
+        return ""
+    end_minutes = (start_minutes + duration_minutes) % (24 * 60)
+    hours, mins = divmod(end_minutes, 60)
+    return f"{hours:02d}:{mins:02d}"
+
+
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.config["DATABASE"] = os.environ.get(
@@ -41,30 +111,82 @@ app.config["DATABASE"] = os.environ.get(
 )
 app.config["ADMIN_EMAILS"] = load_admin_emails()
 initialize_database(app.config["DATABASE"])
-ensure_admin_users(app.config["DATABASE"], app.config["ADMIN_EMAILS"])
 if os.environ.get("FITTAU_SKIP_SEED") != "1":
-    seed_sample_workouts_data(app.config["DATABASE"])
+    seed_database_from_sql(app.config["DATABASE"])
 
 
 def get_current_user():
     if "current_user" not in g:
         user_id = session.get("user_id")
-        if user_id is None:
+        user_role = session.get("user_role")
+        if not user_id or user_role not in ("admin", "trainee"):
             g.current_user = None
         else:
             with closing(get_connection(app.config["DATABASE"])) as connection:
-                user = connection.execute(
-                    """
-                    SELECT
-                        id, id_number, email, password_hash, phone_number,
-                        birthdate, first_name, last_name, registration_date,
-                        city, street, house_number, health_declaration_signed,
-                        approved, role
-                    FROM users
-                    WHERE id = ?
-                    """,
-                    (user_id,),
-                ).fetchone()
+                if user_role == "admin":
+                    row = connection.execute(
+                        """
+                        SELECT
+                            manager_id, email, password, birth_date,
+                            first_name, last_name, phone_number
+                        FROM Manager
+                        WHERE manager_id = ?
+                        """,
+                        (str(user_id),),
+                    ).fetchone()
+                    if row is None:
+                        user = None
+                    else:
+                        user = {
+                            "id": row["manager_id"],
+                            "id_number": row["manager_id"],
+                            "email": row["email"],
+                            "password": row["password"],
+                            "birth_date": to_iso_date(row["birth_date"]),
+                            "first_name": row["first_name"],
+                            "last_name": row["last_name"],
+                            "phone_number": row["phone_number"],
+                            "registration_date": "",
+                            "city": "",
+                            "street": "",
+                            "house_number": "",
+                            "health_declaration_signed": 1,
+                            "approved": 1,
+                            "role": "admin",
+                        }
+                else:
+                    row = connection.execute(
+                        """
+                        SELECT
+                            trainee_id, email, password, birth_date,
+                            first_name, last_name, phone_number, registration_date,
+                            city, street, house_number,
+                            is_approved_by_manager, has_signed_health_declaration
+                        FROM Trainee
+                        WHERE trainee_id = ?
+                        """,
+                        (str(user_id),),
+                    ).fetchone()
+                    if row is None:
+                        user = None
+                    else:
+                        user = {
+                            "id": row["trainee_id"],
+                            "id_number": row["trainee_id"],
+                            "email": row["email"],
+                            "password": row["password"],
+                            "birth_date": to_iso_date(row["birth_date"]),
+                            "first_name": row["first_name"],
+                            "last_name": row["last_name"],
+                            "phone_number": row["phone_number"],
+                            "registration_date": to_iso_date(row["registration_date"]),
+                            "city": row["city"],
+                            "street": row["street"],
+                            "house_number": row["house_number"],
+                            "health_declaration_signed": int(row["has_signed_health_declaration"]),
+                            "approved": int(row["is_approved_by_manager"]),
+                            "role": "trainee",
+                        }
             if user is None:
                 session.clear()
             g.current_user = user
@@ -97,10 +219,14 @@ def admin_required(view):
 def format_display_date(raw_value):
     if not raw_value:
         return ""
+    if isinstance(raw_value, datetime):
+        return raw_value.date().strftime("%b %d, %Y")
+    if isinstance(raw_value, date):
+        return raw_value.strftime("%b %d, %Y")
     try:
-        return date.fromisoformat(raw_value).strftime("%b %d, %Y")
+        return date.fromisoformat(str(raw_value)[:10]).strftime("%b %d, %Y")
     except ValueError:
-        return raw_value
+        return str(raw_value)
 
 
 def format_shekel_price(amount):
@@ -122,7 +248,7 @@ def get_membership_plans_data(connection):
     rows = connection.execute(
         """
         SELECT plan_name, duration_months, price
-        FROM membership_plans
+        FROM Subscription_Plan
         ORDER BY duration_months ASC, plan_name COLLATE NOCASE ASC
         """
     ).fetchall()
@@ -202,7 +328,7 @@ def get_membership_plans_data(connection):
 
 
 def is_valid_phone_number(phone_number):
-    if not phone_number or len(phone_number) > 32:
+    if not phone_number or len(phone_number) > 20:
         return False
     allowed_characters = set("0123456789+-() ")
     if any(character not in allowed_characters for character in phone_number):
@@ -243,9 +369,9 @@ def parse_special_training_form(form):
     try:
         price = float(raw_price)
     except ValueError:
-        return None, "Price must be a valid non-negative number."
-    if not math.isfinite(price) or price < 0:
-        return None, "Price must be a valid non-negative number."
+        return None, "Price must be a valid positive number greater than 0."
+    if not math.isfinite(price) or price <= 0:
+        return None, "Price must be a valid positive number greater than 0."
 
     return {
         "name": name,
@@ -255,14 +381,12 @@ def parse_special_training_form(form):
     }, None
 
 
-def parse_certification_ids(form):
-    certification_ids = set()
-    for raw_id in form.getlist("certification_ids"):
-        try:
-            certification_ids.add(int(raw_id))
-        except ValueError:
-            continue
-    return certification_ids
+def parse_certification_names(form):
+    return {
+        name.strip()
+        for name in form.getlist("certification_names")
+        if name and name.strip()
+    }
 
 
 def get_admin_dashboard_data(connection):
@@ -271,12 +395,12 @@ def get_admin_dashboard_data(connection):
     pending_rows = connection.execute(
         """
         SELECT
-            id, id_number, email, phone_number, birthdate,
+            trainee_id, email, phone_number, birth_date,
             first_name, last_name, registration_date, city,
-            street, house_number, health_declaration_signed
-        FROM users
-        WHERE role = 'trainee' AND approved = 0
-        ORDER BY registration_date ASC, id ASC
+            street, house_number, has_signed_health_declaration
+        FROM Trainee
+        WHERE is_approved_by_manager = 0
+        ORDER BY registration_date ASC, trainee_id ASC
         """
     ).fetchall()
 
@@ -286,81 +410,79 @@ def get_admin_dashboard_data(connection):
         street_line = " ".join(part for part in (row["street"], row["house_number"]) if part)
         address = ", ".join(part for part in (street_line, row["city"]) if part)
         pending_users.append({
-            "id": row["id"],
+            "id": row["trainee_id"],
             "full_name": full_name or "Not provided",
-            "id_number": row["id_number"] or "Not provided",
+            "id_number": row["trainee_id"] or "Not provided",
             "email": row["email"],
             "phone_number": row["phone_number"] or "Not provided",
-            "birthdate": format_display_date(row["birthdate"]) or "Not provided",
+            "birthdate": format_display_date(row["birth_date"]) or "Not provided",
             "address": address or "Not provided",
             "registration_date": format_display_date(row["registration_date"]) or "Not recorded",
-            "health_declaration_signed": bool(row["health_declaration_signed"]),
+            "health_declaration_signed": bool(row["has_signed_health_declaration"]),
         })
 
     approved_trainee_count = connection.execute(
-        "SELECT COUNT(*) FROM users WHERE role = 'trainee' AND approved = 1"
-    ).fetchone()[0]
+        "SELECT COUNT(*) AS cnt FROM Trainee WHERE is_approved_by_manager = 1"
+    ).fetchone()["cnt"]
 
     training_rows = connection.execute(
         """
         SELECT
-            st.id,
-            st.name,
-            st.price,
-            st.difficulty,
-            st.max_participants,
-            COUNT(t.id) AS certified_active_count
-        FROM special_trainings st
-        LEFT JOIN trainer_certifications tc ON tc.special_training_id = st.id
-        LEFT JOIN trainers t ON t.id = tc.trainer_id AND t.removal_date IS NULL
-        GROUP BY st.id
-        ORDER BY st.name COLLATE NOCASE ASC
+            sw.workout_name,
+            sw.registration_price,
+            sw.difficulty_level,
+            sw.max_participants,
+            COUNT(t.trainer_id) AS certified_active_count
+        FROM Special_Workout sw
+        LEFT JOIN Trainer_Certification tc ON tc.workout_name = sw.workout_name
+        LEFT JOIN Trainer t ON t.trainer_id = tc.trainer_id AND t.removal_date IS NULL
+        GROUP BY sw.workout_name, sw.registration_price, sw.difficulty_level, sw.max_participants
+        ORDER BY sw.workout_name COLLATE NOCASE ASC
         """
     ).fetchall()
     special_trainings = [
         {
-            "id": row["id"],
-            "name": row["name"],
-            "price": row["price"],
-            "price_input": f"{row['price']:.2f}",
-            "price_display": f"₪{row['price']:,.2f}",
-            "difficulty": row["difficulty"],
-            "max_participants": row["max_participants"],
-            "certified_active_count": row["certified_active_count"],
+            "name": row["workout_name"],
+            "slug": f"{slugify_identifier(row['workout_name'])}-{idx}",
+            "price": float(row["registration_price"]),
+            "price_input": f"{float(row['registration_price']):.2f}",
+            "price_display": f"₪{float(row['registration_price']):,.2f}",
+            "difficulty": int(row["difficulty_level"]),
+            "max_participants": int(row["max_participants"]),
+            "certified_active_count": int(row["certified_active_count"]),
         }
-        for row in training_rows
+        for idx, row in enumerate(training_rows)
     ]
 
     cert_rows = connection.execute(
         """
-        SELECT tc.trainer_id, st.id AS special_training_id, st.name AS training_name
-        FROM trainer_certifications tc
-        JOIN special_trainings st ON st.id = tc.special_training_id
-        ORDER BY st.name COLLATE NOCASE ASC
+        SELECT tc.trainer_id, sw.workout_name
+        FROM Trainer_Certification tc
+        JOIN Special_Workout sw ON sw.workout_name = tc.workout_name
+        ORDER BY sw.workout_name COLLATE NOCASE ASC
         """
     ).fetchall()
     trainer_certs = {}
     for row in cert_rows:
         trainer_certs.setdefault(row["trainer_id"], []).append({
-            "id": row["special_training_id"],
-            "name": row["training_name"],
+            "name": row["workout_name"],
         })
 
     upcoming_count_rows = connection.execute(
         """
         SELECT trainer_id, COUNT(*) AS cnt
-        FROM workouts
+        FROM Workout
         WHERE workout_date >= ?
         GROUP BY trainer_id
         """,
         (today,),
     ).fetchall()
-    upcoming_counts = {row["trainer_id"]: row["cnt"] for row in upcoming_count_rows}
+    upcoming_counts = {row["trainer_id"]: int(row["cnt"]) for row in upcoming_count_rows}
 
     trainer_rows = connection.execute(
         """
-        SELECT id, id_number, first_name, last_name, birthdate, phone_number, removal_date
-        FROM trainers
+        SELECT trainer_id, first_name, last_name, birth_date, phone_number, removal_date
+        FROM Trainer
         ORDER BY removal_date IS NOT NULL ASC, first_name COLLATE NOCASE ASC, last_name COLLATE NOCASE ASC
         """
     ).fetchall()
@@ -368,83 +490,98 @@ def get_admin_dashboard_data(connection):
     active_trainers = []
     removed_trainers = []
     for row in trainer_rows:
-        certs = trainer_certs.get(row["id"], [])
-        cert_ids = {cert["id"] for cert in certs}
+        certs = trainer_certs.get(row["trainer_id"], [])
+        cert_names = {cert["name"] for cert in certs}
+        birth_iso = to_iso_date(row["birth_date"])
         trainer_info = {
-            "id": row["id"],
-            "id_number": row["id_number"],
+            "id": row["trainer_id"],
+            "id_number": row["trainer_id"],
             "full_name": f"{row['first_name']} {row['last_name']}".strip(),
-            "birthdate": format_display_date(row["birthdate"]) or row["birthdate"],
+            "birthdate": format_display_date(row["birth_date"]) or birth_iso,
             "phone_number": row["phone_number"],
             "removal_date": format_display_date(row["removal_date"]) if row["removal_date"] else None,
             "certifications": certs,
-            "certification_ids": cert_ids,
-            "certification_ids_csv": ",".join(str(cid) for cid in sorted(cert_ids)),
-            "upcoming_workouts_count": upcoming_counts.get(row["id"], 0),
+            "certification_names": cert_names,
+            "certification_names_json": json.dumps(sorted(cert_names)),
+            "upcoming_workouts_count": upcoming_counts.get(row["trainer_id"], 0),
         }
         if row["removal_date"] is None:
             active_trainers.append(trainer_info)
         else:
             removed_trainers.append(trainer_info)
 
-    weekly_slots = [
-        dict(row)
-        for row in connection.execute(
-            """
-            SELECT id, day_of_week, day_name, start_time, end_time, workout_type
-            FROM weekly_slots
-            ORDER BY day_of_week ASC, start_time ASC
-            """
-        ).fetchall()
-    ]
+    raw_slots = connection.execute(
+        """
+        SELECT day_of_week, start_time, workout_type
+        FROM Fixed_Slot
+        """
+    ).fetchall()
+    weekly_slots = sorted(
+        (
+            {
+                "key": f"{row['day_of_week']}|{format_time_hhmmss(row['start_time'])}",
+                "day_of_week": DAY_NAME_TO_SUNDAY_INDEX.get(row["day_of_week"], 0),
+                "day_name": row["day_of_week"],
+                "start_time": format_time_hhmm(row["start_time"]),
+                "raw_start_time": format_time_hhmmss(row["start_time"]),
+                "end_time": compute_end_time_hhmm(row["start_time"]),
+                "workout_type": row["workout_type"].lower(),
+            }
+            for row in raw_slots
+        ),
+        key=lambda item: (item["day_of_week"], item["raw_start_time"]),
+    )
 
     workout_rows = connection.execute(
         """
         SELECT
-            w.id,
             w.workout_date,
-            w.special_training_id,
+            w.day_of_week,
+            w.start_time,
+            w.workout_name,
             w.trainer_id,
-            ws.day_name,
-            ws.start_time,
-            ws.end_time,
-            ws.workout_type,
-            st.name AS special_training_name,
-            st.difficulty AS special_training_difficulty,
+            fs.workout_type,
+            sw.difficulty_level AS special_training_difficulty,
             t.first_name AS trainer_first_name,
             t.last_name AS trainer_last_name,
             t.removal_date AS trainer_removal_date,
-            u.first_name AS admin_first_name,
-            u.last_name AS admin_last_name
-        FROM workouts w
-        JOIN weekly_slots ws ON ws.id = w.slot_id
-        JOIN trainers t ON t.id = w.trainer_id
-        JOIN users u ON u.id = w.admin_user_id
-        LEFT JOIN special_trainings st ON st.id = w.special_training_id
+            m.first_name AS admin_first_name,
+            m.last_name AS admin_last_name
+        FROM Workout w
+        JOIN Fixed_Slot fs
+            ON fs.day_of_week = w.day_of_week AND fs.start_time = w.start_time
+        JOIN Trainer t ON t.trainer_id = w.trainer_id
+        JOIN Manager m ON m.manager_id = w.manager_id
+        LEFT JOIN Special_Workout sw ON sw.workout_name = w.workout_name
         WHERE w.workout_date >= ?
-        ORDER BY w.workout_date ASC, ws.start_time ASC
+        ORDER BY w.workout_date ASC, w.start_time ASC
         """,
         (today,),
     ).fetchall()
 
     upcoming_workouts = []
     for row in workout_rows:
-        if row["workout_type"] == "special" and row["special_training_id"] is not None:
+        workout_type = row["workout_type"].lower()
+        if workout_type == "special" and row["workout_name"]:
             eligible_trainers = [
                 trainer
                 for trainer in active_trainers
-                if row["special_training_id"] in trainer["certification_ids"]
+                if row["workout_name"] in trainer["certification_names"]
             ]
         else:
             eligible_trainers = active_trainers
 
+        start_hhmmss = format_time_hhmmss(row["start_time"])
+        start_hhmm = format_time_hhmm(start_hhmmss)
+        end_hhmm = compute_end_time_hhmm(start_hhmmss)
         upcoming_workouts.append({
-            "id": row["id"],
+            "workout_date_iso": to_iso_date(row["workout_date"]),
+            "raw_start_time": start_hhmmss,
             "workout_date": format_display_date(row["workout_date"]),
-            "day_name": row["day_name"],
-            "time_range": f"{row['start_time']}–{row['end_time']}",
-            "workout_type": row["workout_type"],
-            "special_training_name": row["special_training_name"],
+            "day_name": row["day_of_week"],
+            "time_range": f"{start_hhmm}–{end_hhmm}",
+            "workout_type": workout_type,
+            "special_training_name": row["workout_name"],
             "special_training_difficulty": row["special_training_difficulty"],
             "trainer_id": row["trainer_id"],
             "trainer_name": f"{row['trainer_first_name']} {row['trainer_last_name']}".strip(),
@@ -472,10 +609,10 @@ def get_membership_summary(connection, user):
     today = date.today().isoformat()
     current_purchase = connection.execute(
         """
-        SELECT id, plan_name, start_date, end_date, purchase_date, amount_paid
-        FROM purchases
-        WHERE user_id = ? AND start_date <= ? AND end_date >= ?
-        ORDER BY end_date DESC, id DESC
+        SELECT plan_name, start_date, end_date, purchase_date, actual_amount_paid
+        FROM Purchase
+        WHERE trainee_id = ? AND start_date <= ? AND end_date >= ?
+        ORDER BY end_date DESC, purchase_date DESC
         LIMIT 1
         """,
         (user["id"], today, today),
@@ -485,14 +622,17 @@ def get_membership_summary(connection, user):
     if latest_purchase is None:
         latest_purchase = connection.execute(
             """
-            SELECT id, plan_name, start_date, end_date, purchase_date, amount_paid
-            FROM purchases
-            WHERE user_id = ?
-            ORDER BY end_date DESC, purchase_date DESC, id DESC
+            SELECT plan_name, start_date, end_date, purchase_date, actual_amount_paid
+            FROM Purchase
+            WHERE trainee_id = ?
+            ORDER BY end_date DESC, purchase_date DESC
             LIMIT 1
             """,
             (user["id"],),
         ).fetchone()
+
+    latest_start_iso = to_iso_date(latest_purchase["start_date"]) if latest_purchase is not None else ""
+    latest_end_iso = to_iso_date(latest_purchase["end_date"]) if latest_purchase is not None else ""
 
     health_signed = bool(user["health_declaration_signed"])
     if health_signed and current_purchase is not None:
@@ -506,11 +646,11 @@ def get_membership_summary(connection, user):
             "You have a purchase covering today, but your health declaration "
             "must be signed to activate your membership."
         )
-    elif latest_purchase is not None and latest_purchase["end_date"] < today:
+    elif latest_purchase is not None and latest_end_iso < today:
         effective_status = "Expired"
         status_variant = "expired"
         status_note = "Your latest membership period has ended."
-    elif latest_purchase is not None and latest_purchase["start_date"] > today:
+    elif latest_purchase is not None and latest_start_iso > today:
         effective_status = "Inactive"
         status_variant = "inactive"
         status_note = (
@@ -531,7 +671,7 @@ def get_membership_summary(connection, user):
             "start_date": format_display_date(latest_purchase["start_date"]),
             "end_date": format_display_date(latest_purchase["end_date"]),
             "purchase_date": format_display_date(latest_purchase["purchase_date"]),
-            "amount_paid": f"₪{latest_purchase['amount_paid']:,.2f}",
+            "amount_paid": f"₪{float(latest_purchase['actual_amount_paid']):,.2f}",
             "is_current": current_purchase is not None,
         }
 
@@ -1000,18 +1140,35 @@ def login():
         if not email or not password:
             return redirect(url_for("login", error="missing_fields"))
 
+        matched_id = None
+        matched_role = None
+        stored_password = None
+
         with closing(get_connection(app.config["DATABASE"])) as connection:
-            user = connection.execute(
-                "SELECT id, password_hash, role FROM users WHERE email = ?",
+            manager = connection.execute(
+                "SELECT manager_id, password FROM Manager WHERE email = ?",
                 (email,),
             ).fetchone()
+            if manager is not None:
+                matched_id = manager["manager_id"]
+                matched_role = "admin"
+                stored_password = manager["password"]
+            else:
+                trainee = connection.execute(
+                    "SELECT trainee_id, password FROM Trainee WHERE email = ?",
+                    (email,),
+                ).fetchone()
+                if trainee is not None:
+                    matched_id = trainee["trainee_id"]
+                    matched_role = "trainee"
+                    stored_password = trainee["password"]
 
-        if user is None or not check_password_hash(user["password_hash"], password):
+        if matched_id is None or not verify_password(stored_password, password):
             return redirect(url_for("login", error="invalid_credentials"))
 
         session.clear()
-        session["user_id"] = user["id"]
-        session["user_role"] = user["role"]
+        session["user_id"] = matched_id
+        session["user_role"] = matched_role
         return redirect(url_for("home"))
 
     return render_template("login.html")
@@ -1043,7 +1200,7 @@ def register():
             first_name, last_name, city, street, house_number,
         )):
             return redirect(url_for("register", notice="required_fields"))
-        if len(id_number) > 32:
+        if len(id_number) > 9:
             return redirect(url_for("register", notice="invalid_id"))
         if not email or "@" not in email or any(character.isspace() for character in email):
             return redirect(url_for("register", notice="invalid_email"))
@@ -1051,9 +1208,11 @@ def register():
             return redirect(url_for("register", notice="password_too_short"))
         if not is_valid_phone_number(phone_number):
             return redirect(url_for("register", notice="invalid_phone"))
-        if any(len(value) > 100 for value in (first_name, last_name, city, street)):
+        if any(len(value) > 50 for value in (first_name, last_name)):
             return redirect(url_for("register", notice="field_too_long"))
-        if len(house_number) > 32:
+        if any(len(value) > 100 for value in (city, street)):
+            return redirect(url_for("register", notice="field_too_long"))
+        if len(house_number) > 10:
             return redirect(url_for("register", notice="field_too_long"))
         try:
             parsed_birthdate = date.fromisoformat(birthdate)
@@ -1063,37 +1222,65 @@ def register():
             return redirect(url_for("register", notice="invalid_birthdate"))
 
         is_configured_admin = email in app.config["ADMIN_EMAILS"]
-        user_role = "admin" if is_configured_admin else "trainee"
-        approved = 1 if is_configured_admin else 0
 
         try:
             with closing(get_connection(app.config["DATABASE"])) as connection:
-                connection.execute(
-                    """
-                    INSERT INTO users (
-                        id_number, email, password_hash, phone_number,
-                        birthdate, first_name, last_name, registration_date,
-                        city, street, house_number, health_declaration_signed,
-                        approved, role
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        id_number,
-                        email,
-                        generate_password_hash(password),
-                        phone_number,
-                        birthdate,
-                        first_name,
-                        last_name,
-                        date.today().isoformat(),
-                        city,
-                        street,
-                        house_number,
-                        health_declaration_signed,
-                        approved,
-                        user_role,
-                    ),
+                existing_email = (
+                    connection.execute(
+                        "SELECT 1 AS found FROM Manager WHERE email = ?",
+                        (email,),
+                    ).fetchone()
+                    or connection.execute(
+                        "SELECT 1 AS found FROM Trainee WHERE email = ?",
+                        (email,),
+                    ).fetchone()
                 )
+                if existing_email is not None:
+                    return redirect(url_for("register", notice="account_exists"))
+
+                if is_configured_admin:
+                    connection.execute(
+                        """
+                        INSERT INTO Manager (
+                            manager_id, email, password, birth_date,
+                            first_name, last_name, phone_number
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            id_number,
+                            email,
+                            generate_password_hash(password),
+                            birthdate,
+                            first_name,
+                            last_name,
+                            phone_number,
+                        ),
+                    )
+                else:
+                    connection.execute(
+                        """
+                        INSERT INTO Trainee (
+                            trainee_id, email, password, birth_date,
+                            first_name, last_name, phone_number, registration_date,
+                            city, street, house_number,
+                            is_approved_by_manager, has_signed_health_declaration
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                        """,
+                        (
+                            id_number,
+                            email,
+                            generate_password_hash(password),
+                            birthdate,
+                            first_name,
+                            last_name,
+                            phone_number,
+                            date.today().isoformat(),
+                            city,
+                            street,
+                            house_number,
+                            health_declaration_signed,
+                        ),
+                    )
                 connection.commit()
         except sqlite3.IntegrityError:
             return redirect(url_for("register", notice="account_exists"))
@@ -1125,7 +1312,7 @@ def trainee_profile():
         "id_number": user["id_number"] or "Not provided",
         "email": user["email"],
         "phone_numbers": phone_numbers,
-        "birthdate": format_display_date(user["birthdate"]) or "Not provided",
+        "birthdate": format_display_date(user["birth_date"]) or "Not provided",
         "address": address or "Not provided",
         "registration_date": format_display_date(user["registration_date"]) or "Not recorded",
         "approved": bool(user["approved"]),
@@ -1159,28 +1346,28 @@ def trainee_profile():
     )
 
 
-@app.route("/admin/users/<int:user_id>/approve", methods=["POST"])
+@app.route("/admin/users/<trainee_id>/approve", methods=["POST"])
 @admin_required
-def admin_approve_user(user_id):
+def admin_approve_user(trainee_id):
     with closing(get_connection(app.config["DATABASE"])) as connection:
         target = connection.execute(
             """
-            SELECT id, first_name, last_name, email, approved
-            FROM users
-            WHERE id = ? AND role = 'trainee'
+            SELECT trainee_id, first_name, last_name, email, is_approved_by_manager
+            FROM Trainee
+            WHERE trainee_id = ?
             """,
-            (user_id,),
+            (trainee_id,),
         ).fetchone()
         if target is None:
             flash("Trainee account not found.", "error")
             return admin_section_redirect("pending-users")
-        if target["approved"]:
+        if target["is_approved_by_manager"]:
             flash(f"{target['email']} is already approved.", "success")
             return admin_section_redirect("pending-users")
 
         connection.execute(
-            "UPDATE users SET approved = 1 WHERE id = ?",
-            (user_id,),
+            "UPDATE Trainee SET is_approved_by_manager = 1 WHERE trainee_id = ?",
+            (trainee_id,),
         )
         connection.commit()
 
@@ -1197,16 +1384,16 @@ def admin_add_trainer():
     last_name = request.form.get("last_name", "").strip()
     birthdate = request.form.get("birthdate", "").strip()
     phone_number = request.form.get("phone_number", "").strip()
-    certification_ids = parse_certification_ids(request.form)
+    certification_names = parse_certification_names(request.form)
 
     if not all((id_number, first_name, last_name, birthdate, phone_number)):
         flash("Please complete all required trainer fields.", "error")
         return admin_section_redirect("trainers")
-    if len(id_number) > 32:
-        flash("Trainer ID number must be 32 characters or fewer.", "error")
+    if len(id_number) > 9:
+        flash("Trainer ID number must be 9 characters or fewer.", "error")
         return admin_section_redirect("trainers")
-    if any(len(value) > 100 for value in (first_name, last_name)):
-        flash("Trainer first and last names must be 100 characters or fewer.", "error")
+    if any(len(value) > 50 for value in (first_name, last_name)):
+        flash("Trainer first and last names must be 50 characters or fewer.", "error")
         return admin_section_redirect("trainers")
     if not is_valid_phone_number(phone_number):
         flash("Enter a valid trainer phone number (7 to 15 digits).", "error")
@@ -1222,32 +1409,35 @@ def admin_add_trainer():
 
     try:
         with closing(get_connection(app.config["DATABASE"])) as connection:
-            cursor = connection.execute(
+            connection.execute(
                 """
-                INSERT INTO trainers (
-                    id_number, first_name, last_name, birthdate, phone_number
-                ) VALUES (?, ?, ?, ?, ?)
+                INSERT INTO Trainer (
+                    trainer_id, first_name, last_name, birth_date, removal_date, phone_number
+                ) VALUES (?, ?, ?, ?, NULL, ?)
                 """,
                 (id_number, first_name, last_name, birthdate, phone_number),
             )
-            trainer_id = cursor.lastrowid
-            if certification_ids:
-                valid_ids = {
-                    row["id"]
-                    for row in connection.execute("SELECT id FROM special_trainings").fetchall()
+            if certification_names:
+                valid_names = {
+                    row["workout_name"]
+                    for row in connection.execute(
+                        "SELECT workout_name FROM Special_Workout"
+                    ).fetchall()
                 }
-                connection.executemany(
-                    """
-                    INSERT OR IGNORE INTO trainer_certifications (
-                        trainer_id, special_training_id
-                    ) VALUES (?, ?)
-                    """,
-                    [
-                        (trainer_id, training_id)
-                        for training_id in certification_ids
-                        if training_id in valid_ids
-                    ],
-                )
+                cert_rows = [
+                    (id_number, workout_name)
+                    for workout_name in sorted(certification_names)
+                    if workout_name in valid_names
+                ]
+                if cert_rows:
+                    connection.executemany(
+                        """
+                        INSERT OR IGNORE INTO Trainer_Certification (
+                            trainer_id, workout_name
+                        ) VALUES (?, ?)
+                        """,
+                        cert_rows,
+                    )
             connection.commit()
     except sqlite3.IntegrityError:
         flash("A trainer with that National ID already exists.", "error")
@@ -1257,13 +1447,13 @@ def admin_add_trainer():
     return admin_section_redirect("trainers")
 
 
-@app.route("/admin/trainers/<int:trainer_id>/remove", methods=["POST"])
+@app.route("/admin/trainers/<trainer_id>/remove", methods=["POST"])
 @admin_required
 def admin_remove_trainer(trainer_id):
     today = date.today().isoformat()
     with closing(get_connection(app.config["DATABASE"])) as connection:
         trainer = connection.execute(
-            "SELECT id, first_name, last_name, removal_date FROM trainers WHERE id = ?",
+            "SELECT trainer_id, first_name, last_name, removal_date FROM Trainer WHERE trainer_id = ?",
             (trainer_id,),
         ).fetchone()
         if trainer is None:
@@ -1274,7 +1464,7 @@ def admin_remove_trainer(trainer_id):
             return admin_section_redirect("trainers")
 
         connection.execute(
-            "UPDATE trainers SET removal_date = ? WHERE id = ?",
+            "UPDATE Trainer SET removal_date = ? WHERE trainer_id = ?",
             (today, trainer_id),
         )
         connection.commit()
@@ -1288,15 +1478,15 @@ def admin_remove_trainer(trainer_id):
     return admin_section_redirect("trainers")
 
 
-@app.route("/admin/trainers/<int:trainer_id>/certifications", methods=["POST"])
+@app.route("/admin/trainers/<trainer_id>/certifications", methods=["POST"])
 @admin_required
 def admin_update_trainer_certifications(trainer_id):
-    new_cert_ids = parse_certification_ids(request.form)
+    new_cert_names = parse_certification_names(request.form)
     today = date.today().isoformat()
 
     with closing(get_connection(app.config["DATABASE"])) as connection:
         trainer = connection.execute(
-            "SELECT id, first_name, last_name, removal_date FROM trainers WHERE id = ?",
+            "SELECT trainer_id, first_name, last_name, removal_date FROM Trainer WHERE trainer_id = ?",
             (trainer_id,),
         ).fetchone()
         if trainer is None:
@@ -1307,34 +1497,33 @@ def admin_update_trainer_certifications(trainer_id):
             return admin_section_redirect("trainers")
 
         valid_trainings = {
-            row["id"]: row["name"]
-            for row in connection.execute("SELECT id, name FROM special_trainings").fetchall()
+            row["workout_name"]
+            for row in connection.execute("SELECT workout_name FROM Special_Workout").fetchall()
         }
-        new_cert_ids &= set(valid_trainings)
+        new_cert_names &= valid_trainings
 
-        current_cert_ids = {
-            row["special_training_id"]
+        current_cert_names = {
+            row["workout_name"]
             for row in connection.execute(
-                "SELECT special_training_id FROM trainer_certifications WHERE trainer_id = ?",
+                "SELECT workout_name FROM Trainer_Certification WHERE trainer_id = ?",
                 (trainer_id,),
             ).fetchall()
         }
-        removed_cert_ids = current_cert_ids - new_cert_ids
+        removed_cert_names = current_cert_names - new_cert_names
 
-        for training_id in removed_cert_ids:
+        for training_name in sorted(removed_cert_names):
             conflict = connection.execute(
                 """
                 SELECT workout_date
-                FROM workouts
-                WHERE trainer_id = ? AND special_training_id = ? AND workout_date >= ?
+                FROM Workout
+                WHERE trainer_id = ? AND workout_name = ? AND workout_date >= ?
                 ORDER BY workout_date ASC
                 LIMIT 1
                 """,
-                (trainer_id, training_id, today),
+                (trainer_id, training_name, today),
             ).fetchone()
             if conflict is not None:
                 trainer_name = f"{trainer['first_name']} {trainer['last_name']}".strip()
-                training_name = valid_trainings.get(training_id, "that special training")
                 flash(
                     f"Cannot remove '{training_name}' certification from {trainer_name} "
                     f"while assigned to an upcoming workout on "
@@ -1344,16 +1533,16 @@ def admin_update_trainer_certifications(trainer_id):
                 return admin_section_redirect("trainers")
 
         connection.execute(
-            "DELETE FROM trainer_certifications WHERE trainer_id = ?",
+            "DELETE FROM Trainer_Certification WHERE trainer_id = ?",
             (trainer_id,),
         )
-        if new_cert_ids:
+        if new_cert_names:
             connection.executemany(
                 """
-                INSERT INTO trainer_certifications (trainer_id, special_training_id)
+                INSERT INTO Trainer_Certification (trainer_id, workout_name)
                 VALUES (?, ?)
                 """,
-                [(trainer_id, training_id) for training_id in sorted(new_cert_ids)],
+                [(trainer_id, training_name) for training_name in sorted(new_cert_names)],
             )
         connection.commit()
 
@@ -1367,11 +1556,11 @@ def admin_update_trainer_certifications(trainer_id):
 def admin_assign_workout():
     admin_user = get_current_user()
     workout_date = request.form.get("workout_date", "").strip()
-    raw_slot_id = request.form.get("slot_id", "").strip()
-    raw_trainer_id = request.form.get("trainer_id", "").strip()
-    raw_special_training_id = request.form.get("special_training_id", "").strip()
+    raw_slot_key = request.form.get("slot_key", "").strip()
+    trainer_id = request.form.get("trainer_id", "").strip()
+    raw_special_workout_name = request.form.get("special_workout_name", "").strip()
 
-    if not workout_date or not raw_slot_id or not raw_trainer_id:
+    if not workout_date or not raw_slot_key or not trainer_id:
         flash("Select a workout date, weekly slot, and active trainer.", "error")
         return admin_section_redirect("workout-assignments")
 
@@ -1384,87 +1573,90 @@ def admin_assign_workout():
         flash("Workouts can only be scheduled for today or a future date.", "error")
         return admin_section_redirect("workout-assignments")
 
-    try:
-        slot_id = int(raw_slot_id)
-        trainer_id = int(raw_trainer_id)
-    except ValueError:
-        flash("Invalid slot or trainer selection.", "error")
+    if "|" not in raw_slot_key:
+        flash("Invalid slot selection.", "error")
         return admin_section_redirect("workout-assignments")
+    slot_day_name, slot_start_time = raw_slot_key.split("|", 1)
+    slot_start_time = format_time_hhmmss(slot_start_time)
 
     with closing(get_connection(app.config["DATABASE"])) as connection:
         slot = connection.execute(
-            "SELECT id, day_of_week, day_name, start_time, end_time, workout_type FROM weekly_slots WHERE id = ?",
-            (slot_id,),
+            """
+            SELECT day_of_week, start_time, workout_type
+            FROM Fixed_Slot
+            WHERE day_of_week = ? AND start_time = ?
+            """,
+            (slot_day_name, slot_start_time),
         ).fetchone()
         if slot is None:
             flash("Selected weekly slot was not found.", "error")
             return admin_section_redirect("workout-assignments")
 
+        slot_day_index = DAY_NAME_TO_SUNDAY_INDEX.get(slot["day_of_week"])
         selected_weekday = get_sunday_based_weekday(parsed_date)
-        if selected_weekday != slot["day_of_week"]:
+        slot_start_hhmmss = format_time_hhmmss(slot["start_time"])
+        slot_start_hhmm = format_time_hhmm(slot_start_hhmmss)
+        slot_end_hhmm = compute_end_time_hhmm(slot_start_hhmmss)
+        if selected_weekday != slot_day_index:
             actual_day = parsed_date.strftime("%A")
             flash(
                 f"{format_display_date(workout_date)} is a {actual_day}, which does not match "
-                f"the {slot['day_name']} {slot['start_time']}–{slot['end_time']} slot.",
+                f"the {slot['day_of_week']} {slot_start_hhmm}–{slot_end_hhmm} slot.",
                 "error",
             )
             return admin_section_redirect("workout-assignments")
 
         trainer = connection.execute(
-            "SELECT id, first_name, last_name, removal_date FROM trainers WHERE id = ?",
+            "SELECT trainer_id, first_name, last_name, removal_date FROM Trainer WHERE trainer_id = ?",
             (trainer_id,),
         ).fetchone()
         if trainer is None or trainer["removal_date"] is not None:
             flash("Only active trainers can be assigned to new workouts.", "error")
             return admin_section_redirect("workout-assignments")
 
-        special_training_id = None
-        if slot["workout_type"] == "special":
-            if not raw_special_training_id:
+        workout_name = None
+        if slot["workout_type"].lower() == "special":
+            if not raw_special_workout_name:
                 flash("Select a special training type for a special workout slot.", "error")
-                return admin_section_redirect("workout-assignments")
-            try:
-                special_training_id = int(raw_special_training_id)
-            except ValueError:
-                flash("Invalid special training selection.", "error")
                 return admin_section_redirect("workout-assignments")
 
             special_training = connection.execute(
-                "SELECT id, name FROM special_trainings WHERE id = ?",
-                (special_training_id,),
+                "SELECT workout_name FROM Special_Workout WHERE workout_name = ?",
+                (raw_special_workout_name,),
             ).fetchone()
             if special_training is None:
                 flash("Selected special training was not found in the catalog.", "error")
                 return admin_section_redirect("workout-assignments")
+            workout_name = special_training["workout_name"]
 
             certified_active_count = connection.execute(
                 """
-                SELECT COUNT(*)
-                FROM trainer_certifications tc
-                JOIN trainers t ON t.id = tc.trainer_id
-                WHERE tc.special_training_id = ? AND t.removal_date IS NULL
+                SELECT COUNT(*) AS cnt
+                FROM Trainer_Certification tc
+                JOIN Trainer t ON t.trainer_id = tc.trainer_id
+                WHERE tc.workout_name = ? AND t.removal_date IS NULL
                 """,
-                (special_training_id,),
-            ).fetchone()[0]
+                (workout_name,),
+            ).fetchone()["cnt"]
             if certified_active_count == 0:
                 flash(
-                    f"Cannot schedule '{special_training['name']}' because no active trainer is certified for it.",
+                    f"Cannot schedule '{workout_name}' because no active trainer is certified for it.",
                     "error",
                 )
                 return admin_section_redirect("workout-assignments")
 
             is_certified = connection.execute(
                 """
-                SELECT 1
-                FROM trainer_certifications
-                WHERE trainer_id = ? AND special_training_id = ?
+                SELECT 1 AS found
+                FROM Trainer_Certification
+                WHERE trainer_id = ? AND workout_name = ?
                 """,
-                (trainer_id, special_training_id),
+                (trainer_id, workout_name),
             ).fetchone()
             if is_certified is None:
                 trainer_name = f"{trainer['first_name']} {trainer['last_name']}".strip()
                 flash(
-                    f"{trainer_name} is not certified to lead '{special_training['name']}'.",
+                    f"{trainer_name} is not certified to lead '{workout_name}'.",
                     "error",
                 )
                 return admin_section_redirect("workout-assignments")
@@ -1472,95 +1664,98 @@ def admin_assign_workout():
         try:
             connection.execute(
                 """
-                INSERT INTO workouts (
-                    workout_date, slot_id, workout_type, special_training_id, trainer_id, admin_user_id
+                INSERT INTO Workout (
+                    workout_date, day_of_week, start_time, workout_name, manager_id, trainer_id
                 ) VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 (
                     workout_date,
-                    slot_id,
-                    slot["workout_type"],
-                    special_training_id,
-                    trainer_id,
+                    slot["day_of_week"],
+                    slot_start_hhmmss,
+                    workout_name,
                     admin_user["id"],
+                    trainer_id,
                 ),
             )
             connection.commit()
         except sqlite3.IntegrityError:
             flash(
-                f"A workout is already scheduled for {slot['day_name']} "
-                f"{format_display_date(workout_date)} at {slot['start_time']}.",
+                f"A workout is already scheduled for {slot['day_of_week']} "
+                f"{format_display_date(workout_date)} at {slot_start_hhmm}.",
                 "error",
             )
             return admin_section_redirect("workout-assignments")
 
     trainer_name = f"{trainer['first_name']} {trainer['last_name']}".strip()
     flash(
-        f"Assigned {trainer_name} to {slot['day_name']} {format_display_date(workout_date)} "
-        f"({slot['start_time']}–{slot['end_time']}).",
+        f"Assigned {trainer_name} to {slot['day_of_week']} {format_display_date(workout_date)} "
+        f"({slot_start_hhmm}–{slot_end_hhmm}).",
         "success",
     )
     return admin_section_redirect("workout-assignments")
 
 
-@app.route("/admin/workouts/<int:workout_id>/replace-trainer", methods=["POST"])
+@app.route("/admin/workouts/<workout_date>/<start_time>/replace-trainer", methods=["POST"])
 @admin_required
-def admin_replace_workout_trainer(workout_id):
+def admin_replace_workout_trainer(workout_date, start_time):
     admin_user = get_current_user()
-    raw_trainer_id = request.form.get("trainer_id", "").strip()
-    try:
-        new_trainer_id = int(raw_trainer_id)
-    except ValueError:
+    new_trainer_id = request.form.get("trainer_id", "").strip()
+    if not new_trainer_id:
         flash("Select an active trainer to replace the current assignment.", "error")
         return admin_section_redirect("workout-assignments")
 
+    normalized_start_time = format_time_hhmmss(start_time)
     today = date.today().isoformat()
     with closing(get_connection(app.config["DATABASE"])) as connection:
         workout = connection.execute(
             """
-            SELECT w.id, w.workout_date, w.special_training_id, ws.workout_type, st.name AS training_name
-            FROM workouts w
-            JOIN weekly_slots ws ON ws.id = w.slot_id
-            LEFT JOIN special_trainings st ON st.id = w.special_training_id
-            WHERE w.id = ?
+            SELECT w.workout_date, w.start_time, w.workout_name, fs.workout_type
+            FROM Workout w
+            JOIN Fixed_Slot fs
+                ON fs.day_of_week = w.day_of_week AND fs.start_time = w.start_time
+            WHERE w.workout_date = ? AND w.start_time = ?
             """,
-            (workout_id,),
+            (workout_date, normalized_start_time),
         ).fetchone()
         if workout is None:
             flash("Workout not found.", "error")
             return admin_section_redirect("workout-assignments")
-        if workout["workout_date"] < today:
+        if to_iso_date(workout["workout_date"]) < today:
             flash("Cannot replace the trainer on a past workout.", "error")
             return admin_section_redirect("workout-assignments")
 
         trainer = connection.execute(
-            "SELECT id, first_name, last_name, removal_date FROM trainers WHERE id = ?",
+            "SELECT trainer_id, first_name, last_name, removal_date FROM Trainer WHERE trainer_id = ?",
             (new_trainer_id,),
         ).fetchone()
         if trainer is None or trainer["removal_date"] is not None:
             flash("Select an active trainer.", "error")
             return admin_section_redirect("workout-assignments")
 
-        if workout["workout_type"] == "special" and workout["special_training_id"] is not None:
+        if workout["workout_type"].lower() == "special" and workout["workout_name"]:
             is_certified = connection.execute(
                 """
-                SELECT 1
-                FROM trainer_certifications
-                WHERE trainer_id = ? AND special_training_id = ?
+                SELECT 1 AS found
+                FROM Trainer_Certification
+                WHERE trainer_id = ? AND workout_name = ?
                 """,
-                (new_trainer_id, workout["special_training_id"]),
+                (new_trainer_id, workout["workout_name"]),
             ).fetchone()
             if is_certified is None:
                 trainer_name = f"{trainer['first_name']} {trainer['last_name']}".strip()
                 flash(
-                    f"{trainer_name} is not certified to lead '{workout['training_name']}'.",
+                    f"{trainer_name} is not certified to lead '{workout['workout_name']}'.",
                     "error",
                 )
                 return admin_section_redirect("workout-assignments")
 
         connection.execute(
-            "UPDATE workouts SET trainer_id = ?, admin_user_id = ? WHERE id = ?",
-            (new_trainer_id, admin_user["id"], workout_id),
+            """
+            UPDATE Workout
+            SET trainer_id = ?, manager_id = ?
+            WHERE workout_date = ? AND start_time = ?
+            """,
+            (new_trainer_id, admin_user["id"], workout_date, normalized_start_time),
         )
         connection.commit()
 
@@ -1581,8 +1776,9 @@ def admin_add_special_training():
         with closing(get_connection(app.config["DATABASE"])) as connection:
             connection.execute(
                 """
-                INSERT INTO special_trainings (name, price, difficulty, max_participants)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO Special_Workout (
+                    workout_name, registration_price, difficulty_level, max_participants
+                ) VALUES (?, ?, ?, ?)
                 """,
                 (
                     values["name"],
@@ -1600,9 +1796,10 @@ def admin_add_special_training():
     return admin_section_redirect("special-trainings")
 
 
-@app.route("/admin/special-trainings/<int:training_id>/update", methods=["POST"])
+@app.route("/admin/special-trainings/update", methods=["POST"])
 @admin_required
-def admin_update_special_training(training_id):
+def admin_update_special_training():
+    original_name = request.form.get("original_name", "").strip()
     values, error = parse_special_training_form(request.form)
     if error:
         flash(error, "error")
@@ -1611,8 +1808,8 @@ def admin_update_special_training(training_id):
     try:
         with closing(get_connection(app.config["DATABASE"])) as connection:
             existing = connection.execute(
-                "SELECT id FROM special_trainings WHERE id = ?",
-                (training_id,),
+                "SELECT workout_name FROM Special_Workout WHERE workout_name = ?",
+                (original_name,),
             ).fetchone()
             if existing is None:
                 flash("Special training not found.", "error")
@@ -1620,16 +1817,16 @@ def admin_update_special_training(training_id):
 
             connection.execute(
                 """
-                UPDATE special_trainings
-                SET name = ?, price = ?, difficulty = ?, max_participants = ?
-                WHERE id = ?
+                UPDATE Special_Workout
+                SET workout_name = ?, registration_price = ?, difficulty_level = ?, max_participants = ?
+                WHERE workout_name = ?
                 """,
                 (
                     values["name"],
                     values["price"],
                     values["difficulty"],
                     values["max_participants"],
-                    training_id,
+                    original_name,
                 ),
             )
             connection.commit()
@@ -1662,7 +1859,7 @@ def admin_update_membership_plan(plan_name):
     rounded_price = round(price, 2)
     with closing(get_connection(app.config["DATABASE"])) as connection:
         existing = connection.execute(
-            "SELECT plan_name FROM membership_plans WHERE plan_name = ?",
+            "SELECT plan_name FROM Subscription_Plan WHERE plan_name = ?",
             (plan_name,),
         ).fetchone()
         if existing is None:
@@ -1670,7 +1867,7 @@ def admin_update_membership_plan(plan_name):
             return admin_section_redirect("membership-plans")
 
         connection.execute(
-            "UPDATE membership_plans SET price = ? WHERE plan_name = ?",
+            "UPDATE Subscription_Plan SET price = ? WHERE plan_name = ?",
             (rounded_price, plan_name),
         )
         connection.commit()
@@ -1686,6 +1883,8 @@ def admin_update_membership_plan(plan_name):
 @login_required
 def sign_health_declaration():
     user = get_current_user()
+    if user["role"] != "trainee":
+        return redirect(url_for("trainee_profile"))
     if user["health_declaration_signed"]:
         flash("Your health declaration is already signed.", "success")
         return redirect(url_for("trainee_profile"))
@@ -1696,7 +1895,7 @@ def sign_health_declaration():
 
     with closing(get_connection(app.config["DATABASE"])) as connection:
         connection.execute(
-            "UPDATE users SET health_declaration_signed = 1 WHERE id = ?",
+            "UPDATE Trainee SET has_signed_health_declaration = 1 WHERE trainee_id = ?",
             (user["id"],),
         )
         connection.commit()
@@ -1717,7 +1916,7 @@ def change_password():
         if not current_password or not new_password or not confirm_password:
             flash("Please complete all password fields.", "error")
             return redirect(url_for("change_password"))
-        if not check_password_hash(user["password_hash"], current_password):
+        if not verify_password(user["password"], current_password):
             flash("Your current password is incorrect.", "error")
             return redirect(url_for("change_password"))
         if len(new_password) < 8:
@@ -1730,11 +1929,18 @@ def change_password():
             flash("Please choose a new password that differs from your current password.", "error")
             return redirect(url_for("change_password"))
 
+        new_hash = generate_password_hash(new_password)
         with closing(get_connection(app.config["DATABASE"])) as connection:
-            connection.execute(
-                "UPDATE users SET password_hash = ? WHERE id = ?",
-                (generate_password_hash(new_password), user["id"]),
-            )
+            if user["role"] == "admin":
+                connection.execute(
+                    "UPDATE Manager SET password = ? WHERE manager_id = ?",
+                    (new_hash, user["id"]),
+                )
+            else:
+                connection.execute(
+                    "UPDATE Trainee SET password = ? WHERE trainee_id = ?",
+                    (new_hash, user["id"]),
+                )
             connection.commit()
 
         flash("Your password has been updated.", "success")
@@ -1765,7 +1971,7 @@ def trainee_purchase():
         plan_name = request.form.get("plan_name", "").strip()
         with closing(get_connection(app.config["DATABASE"])) as connection:
             plan = connection.execute(
-                "SELECT plan_name, duration_months, price FROM membership_plans WHERE plan_name = ?",
+                "SELECT plan_name, duration_months, price FROM Subscription_Plan WHERE plan_name = ?",
                 (plan_name,),
             ).fetchone()
             if plan is None:
@@ -1773,7 +1979,7 @@ def trainee_purchase():
                 return redirect(url_for("trainee_purchase"))
 
             already_today = connection.execute(
-                "SELECT 1 FROM purchases WHERE user_id = ? AND purchase_date = ?",
+                "SELECT 1 AS found FROM Purchase WHERE trainee_id = ? AND purchase_date = ?",
                 (user["id"], today_iso),
             ).fetchone()
             if already_today is not None:
@@ -1784,28 +1990,29 @@ def trainee_purchase():
                 )
                 return redirect(url_for("trainee_purchase"))
 
-            latest_active_end = connection.execute(
+            latest_active_end_raw = connection.execute(
                 """
                 SELECT MAX(end_date) AS max_end_date
-                FROM purchases
-                WHERE user_id = ? AND end_date >= ?
+                FROM Purchase
+                WHERE trainee_id = ? AND end_date >= ?
                 """,
                 (user["id"], today_iso),
             ).fetchone()["max_end_date"]
+            latest_active_end = to_iso_date(latest_active_end_raw)
 
             if latest_active_end:
                 start_date = date.fromisoformat(latest_active_end) + timedelta(days=1)
             else:
                 start_date = today
 
-            end_date = add_months(start_date, plan["duration_months"]) - timedelta(days=1)
+            end_date = add_months(start_date, int(plan["duration_months"])) - timedelta(days=1)
             amount_paid = round(float(plan["price"]), 2)
 
             try:
                 connection.execute(
                     """
-                    INSERT INTO purchases (
-                        user_id, plan_name, start_date, end_date, purchase_date, amount_paid
+                    INSERT INTO Purchase (
+                        trainee_id, plan_name, start_date, end_date, purchase_date, actual_amount_paid
                     ) VALUES (?, ?, ?, ?, ?, ?)
                     """,
                     (
@@ -1835,47 +2042,52 @@ def trainee_purchase():
         return redirect(url_for("trainee_purchase"))
 
     with closing(get_connection(app.config["DATABASE"])) as connection:
-        membership = get_membership_summary(connection, user)
+        membership = get_membership_summary(connection, user) if user["role"] == "trainee" else None
         plans = get_membership_plans_data(connection)
-        latest_active_end = connection.execute(
-            """
-            SELECT MAX(end_date) AS max_end_date
-            FROM purchases
-            WHERE user_id = ? AND end_date >= ?
-            """,
-            (user["id"], today_iso),
-        ).fetchone()["max_end_date"]
+        latest_active_end = ""
+        already_purchased_today = False
+        recent_purchases = []
+        if user["role"] == "trainee":
+            latest_active_end_raw = connection.execute(
+                """
+                SELECT MAX(end_date) AS max_end_date
+                FROM Purchase
+                WHERE trainee_id = ? AND end_date >= ?
+                """,
+                (user["id"], today_iso),
+            ).fetchone()["max_end_date"]
+            latest_active_end = to_iso_date(latest_active_end_raw)
+            already_purchased_today = (
+                connection.execute(
+                    "SELECT 1 AS found FROM Purchase WHERE trainee_id = ? AND purchase_date = ?",
+                    (user["id"], today_iso),
+                ).fetchone()
+                is not None
+            )
+            recent_purchases = [
+                {
+                    "plan_name": row["plan_name"],
+                    "start_date": format_display_date(row["start_date"]),
+                    "end_date": format_display_date(row["end_date"]),
+                    "purchase_date": format_display_date(row["purchase_date"]),
+                    "amount_paid": format_shekel_price(row["actual_amount_paid"]),
+                }
+                for row in connection.execute(
+                    """
+                    SELECT plan_name, start_date, end_date, purchase_date, actual_amount_paid
+                    FROM Purchase
+                    WHERE trainee_id = ?
+                    ORDER BY end_date DESC, purchase_date DESC
+                    LIMIT 5
+                    """,
+                    (user["id"],),
+                ).fetchall()
+            ]
         next_start = (
             date.fromisoformat(latest_active_end) + timedelta(days=1)
             if latest_active_end
             else today
         )
-        already_purchased_today = (
-            connection.execute(
-                "SELECT 1 FROM purchases WHERE user_id = ? AND purchase_date = ?",
-                (user["id"], today_iso),
-            ).fetchone()
-            is not None
-        )
-        recent_purchases = [
-            {
-                "plan_name": row["plan_name"],
-                "start_date": format_display_date(row["start_date"]),
-                "end_date": format_display_date(row["end_date"]),
-                "purchase_date": format_display_date(row["purchase_date"]),
-                "amount_paid": format_shekel_price(row["amount_paid"]),
-            }
-            for row in connection.execute(
-                """
-                SELECT plan_name, start_date, end_date, purchase_date, amount_paid
-                FROM purchases
-                WHERE user_id = ?
-                ORDER BY end_date DESC, id DESC
-                LIMIT 5
-                """,
-                (user["id"],),
-            ).fetchall()
-        ]
 
     return render_template(
         "trainee/purchase.html",
@@ -1950,9 +2162,12 @@ WORKOUT_DESCRIPTION_PATTERNS = (
 
 
 SPECIAL_WORKOUT_IMAGES = (
+    (("advanced",), "images/workouts/cavaletti_polework.svg"),
     (("dressage",), "images/workouts/dressage_precision.svg"),
     (("jump", "hurdle", "obstacle", "fence"), "images/workouts/show_jumping_fundamentals.svg"),
-    (("trail", "endurance", "cross", "outdoor"), "images/workouts/trail_endurance.svg"),
+    (("cross",), "images/workouts/equine_balance_mobility.svg"),
+    (("trail", "endurance", "outdoor"), "images/workouts/trail_endurance.svg"),
+    (("canter", "gallop", "trot", "pace"), "images/workouts/liberty_groundwork.svg"),
     (("cavaletti", "pole", "grid"), "images/workouts/cavaletti_polework.svg"),
     (("liberty", "ground", "trust", "lung", "in-hand"), "images/workouts/liberty_groundwork.svg"),
     (("pilates", "core", "seat", "posture"), "images/workouts/core_seat_pilates.svg"),
@@ -1971,10 +2186,16 @@ def get_special_workout_image(name):
 
 
 def time_to_minutes(raw_time):
+    if raw_time is None or raw_time == "":
+        return -1
+    if isinstance(raw_time, timedelta):
+        return (int(raw_time.total_seconds()) // 60) % (24 * 60)
+    if isinstance(raw_time, dt_time):
+        return raw_time.hour * 60 + raw_time.minute
     try:
-        hours_str, mins_str = raw_time.split(":")
-        return int(hours_str) * 60 + int(mins_str)
-    except (ValueError, AttributeError):
+        parts = str(raw_time).split(":")
+        return int(parts[0]) * 60 + int(parts[1])
+    except (ValueError, IndexError, AttributeError):
         return -1
 
 
@@ -1999,50 +2220,58 @@ def get_workouts_page_data(connection, access_state):
     rows = connection.execute(
         """
         SELECT
-            w.id,
             w.workout_date,
-            w.special_training_id,
-            ws.day_name,
-            ws.start_time,
-            ws.end_time,
-            ws.workout_type,
-            st.name AS special_training_name,
-            st.difficulty AS special_training_difficulty,
-            st.max_participants AS special_training_max_participants,
-            st.price AS special_training_price,
+            w.day_of_week,
+            w.start_time,
+            w.workout_name,
+            fs.workout_type,
+            sw.difficulty_level AS special_training_difficulty,
+            sw.max_participants AS special_training_max_participants,
+            sw.registration_price AS special_training_price,
             t.first_name AS trainer_first_name,
             t.last_name AS trainer_last_name,
-            COUNT(wr.id) AS active_registrations
-        FROM workouts w
-        JOIN weekly_slots ws ON ws.id = w.slot_id
-        JOIN trainers t ON t.id = w.trainer_id
-        LEFT JOIN special_trainings st ON st.id = w.special_training_id
-        LEFT JOIN workout_registrations wr
-            ON wr.workout_id = w.id AND wr.status = 'active'
+            COUNT(r.trainee_id) AS active_registrations
+        FROM Workout w
+        JOIN Fixed_Slot fs
+            ON fs.day_of_week = w.day_of_week AND fs.start_time = w.start_time
+        JOIN Trainer t ON t.trainer_id = w.trainer_id
+        LEFT JOIN Special_Workout sw ON sw.workout_name = w.workout_name
+        LEFT JOIN Registration r
+            ON r.workout_date = w.workout_date
+            AND r.start_time = w.start_time
+            AND r.registration_status = 'active'
         WHERE w.workout_date >= ?
-        GROUP BY w.id
-        ORDER BY w.workout_date ASC, ws.start_time ASC
+        GROUP BY
+            w.workout_date,
+            w.day_of_week,
+            w.start_time,
+            w.workout_name,
+            fs.workout_type,
+            sw.difficulty_level,
+            sw.max_participants,
+            sw.registration_price,
+            t.first_name,
+            t.last_name
+        ORDER BY w.workout_date ASC, w.start_time ASC
         """,
         (today,),
     ).fetchall()
 
     grouped = {}
+    used_html_keys = set()
     for row in rows:
-        is_special = (
-            row["workout_type"] == "special"
-            and row["special_training_id"] is not None
-            and bool(row["special_training_name"])
-        )
+        slot_type = row["workout_type"].lower()
+        is_special = slot_type == "special" and bool(row["workout_name"])
         if is_special:
-            group_key = f"special-{row['special_training_id']}"
-            type_name = row["special_training_name"]
+            type_name = row["workout_name"]
+            group_key = f"special::{type_name}"
             category = "special"
             image_url = get_special_workout_image(type_name)
-            difficulty = row["special_training_difficulty"]
+            difficulty = int(row["special_training_difficulty"])
             difficulty_label = DIFFICULTY_LABELS.get(difficulty, f"Level {difficulty}")
             difficulty_display = f"Level {difficulty} / 5 · {difficulty_label}"
-            max_participants = row["special_training_max_participants"]
-            price_display = f"₪{row['special_training_price']:,.2f} · 2 free/mo included"
+            max_participants = int(row["special_training_max_participants"])
+            price_display = f"₪{float(row['special_training_price']):,.2f} · 2 free/mo included"
         else:
             group_key = "regular"
             type_name = "Beginner Horseback Riding" if access_state == 1 else "Regular Workout"
@@ -2055,8 +2284,16 @@ def get_workouts_page_data(connection, access_state):
             price_display = "Included in membership"
 
         if group_key not in grouped:
+            base_slug = "regular" if category == "regular" else f"special-{slugify_identifier(type_name)}"
+            html_key = base_slug
+            suffix = 2
+            while html_key in used_html_keys:
+                html_key = f"{base_slug}-{suffix}"
+                suffix += 1
+            used_html_keys.add(html_key)
+
             base_group = {
-                "key": group_key,
+                "key": html_key,
                 "name": type_name,
                 "workout_type": category,
                 "image_url": image_url,
@@ -2077,32 +2314,36 @@ def get_workouts_page_data(connection, access_state):
 
         group = grouped[group_key]
         group["session_count"] += 1
+        workout_date_iso = to_iso_date(row["workout_date"])
         formatted_date = format_display_date(row["workout_date"])
-        if row["workout_date"] not in group["_seen_dates"]:
-            group["_seen_dates"].add(row["workout_date"])
+        if workout_date_iso not in group["_seen_dates"]:
+            group["_seen_dates"].add(workout_date_iso)
             group["dates"].append({
-                "iso": row["workout_date"],
+                "iso": workout_date_iso,
                 "display": formatted_date,
-                "day_name": row["day_name"],
+                "day_name": row["day_of_week"],
             })
 
         if access_state >= 2:
             trainer_name = f"{row['trainer_first_name']} {row['trainer_last_name']}".strip()
+            start_hhmmss = format_time_hhmmss(row["start_time"])
+            start_hhmm = format_time_hhmm(start_hhmmss)
+            end_hhmm = compute_end_time_hhmm(start_hhmmss)
             session_item = {
-                "id": row["id"],
-                "date_iso": row["workout_date"],
+                "id": f"{workout_date_iso}_{start_hhmmss}",
+                "date_iso": workout_date_iso,
                 "date_display": formatted_date,
-                "day_name": row["day_name"],
-                "start_time": row["start_time"],
-                "end_time": row["end_time"],
-                "start_minutes": time_to_minutes(row["start_time"]),
-                "end_minutes": time_to_minutes(row["end_time"]),
-                "time_range": f"{row['start_time']}–{row['end_time']}",
+                "day_name": row["day_of_week"],
+                "start_time": start_hhmm,
+                "end_time": end_hhmm,
+                "start_minutes": time_to_minutes(start_hhmmss),
+                "end_minutes": time_to_minutes(end_hhmm),
+                "time_range": f"{start_hhmm}–{end_hhmm}",
                 "trainer_name": trainer_name,
                 "info_sentence": group["description"],
             }
             if access_state >= 3:
-                active_registrations = row["active_registrations"] or 0
+                active_registrations = int(row["active_registrations"] or 0)
                 available_spots = max(0, max_participants - active_registrations)
                 session_item["difficulty"] = difficulty
                 session_item["difficulty_label"] = difficulty_label

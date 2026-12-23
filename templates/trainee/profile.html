@@ -126,7 +126,7 @@
                                         </dl>
                                     </div>
                                     <div class="admin-item-actions">
-                                        <form method="post" action="{{ url_for('admin_approve_user', user_id=pending.id) }}">
+                                        <form method="post" action="{{ url_for('admin_approve_user', trainee_id=pending.id) }}">
                                             <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                                             <button class="button button-primary button-compact" type="submit">Approve</button>
                                         </form>
@@ -161,15 +161,15 @@
                             <div class="admin-form-grid">
                                 <div class="form-field">
                                     <label for="trainer-id-number">National ID</label>
-                                    <input id="trainer-id-number" name="id_number" type="text" inputmode="numeric" maxlength="32" required>
+                                    <input id="trainer-id-number" name="id_number" type="text" inputmode="numeric" maxlength="9" required>
                                 </div>
                                 <div class="form-field">
                                     <label for="trainer-first-name">First name</label>
-                                    <input id="trainer-first-name" name="first_name" type="text" maxlength="100" required>
+                                    <input id="trainer-first-name" name="first_name" type="text" maxlength="50" required>
                                 </div>
                                 <div class="form-field">
                                     <label for="trainer-last-name">Last name</label>
-                                    <input id="trainer-last-name" name="last_name" type="text" maxlength="100" required>
+                                    <input id="trainer-last-name" name="last_name" type="text" maxlength="50" required>
                                 </div>
                                 <div class="form-field">
                                     <label for="trainer-birthdate">Date of birth</label>
@@ -177,7 +177,7 @@
                                 </div>
                                 <div class="form-field">
                                     <label for="trainer-phone">Phone number</label>
-                                    <input id="trainer-phone" name="phone_number" type="tel" placeholder="e.g. 050-1234567" maxlength="32" required>
+                                    <input id="trainer-phone" name="phone_number" type="tel" placeholder="e.g. 050-1234567" maxlength="20" required>
                                 </div>
                             </div>
 
@@ -187,7 +187,7 @@
                                     <div class="cert-checkbox-grid">
                                         {% for training in admin_data.special_trainings %}
                                             <label class="cert-checkbox">
-                                                <input type="checkbox" name="certification_ids" value="{{ training.id }}">
+                                                <input type="checkbox" name="certification_names" value="{{ training.name }}">
                                                 <span>{{ training.name }}</span>
                                             </label>
                                         {% endfor %}
@@ -265,9 +265,9 @@
                                                             <label class="cert-checkbox">
                                                                 <input
                                                                     type="checkbox"
-                                                                    name="certification_ids"
-                                                                    value="{{ training.id }}"
-                                                                    {% if training.id in trainer.certification_ids %}checked{% endif %}
+                                                                    name="certification_names"
+                                                                    value="{{ training.name }}"
+                                                                    {% if training.name in trainer.certification_names %}checked{% endif %}
                                                                 >
                                                                 <span>{{ training.name }}</span>
                                                             </label>
@@ -354,11 +354,11 @@
                                     </div>
                                     <div class="form-field">
                                         <label for="slot-select">Fixed weekly slot</label>
-                                        <select id="slot-select" name="slot_id" required>
+                                        <select id="slot-select" name="slot_key" required>
                                             <option value="">Choose a slot</option>
                                             {% for slot in admin_data.weekly_slots %}
                                                 <option
-                                                    value="{{ slot.id }}"
+                                                    value="{{ slot.key }}"
                                                     data-day-of-week="{{ slot.day_of_week }}"
                                                     data-workout-type="{{ slot.workout_type }}"
                                                 >
@@ -369,10 +369,10 @@
                                     </div>
                                     <div class="form-field" id="special-training-field" hidden>
                                         <label for="special-training-select">Special training type</label>
-                                        <select id="special-training-select" name="special_training_id">
+                                        <select id="special-training-select" name="special_workout_name">
                                             <option value="">Choose a special training</option>
                                             {% for training in admin_data.special_trainings %}
-                                                <option value="{{ training.id }}">
+                                                <option value="{{ training.name }}">
                                                     {{ training.name }} (Difficulty {{ training.difficulty }}/5 · {{ training.certified_active_count }} certified)
                                                 </option>
                                             {% endfor %}
@@ -385,7 +385,7 @@
                                             {% for trainer in admin_data.active_trainers %}
                                                 <option
                                                     value="{{ trainer.id }}"
-                                                    data-cert-ids="{{ trainer.certification_ids_csv }}"
+                                                    data-cert-names="{{ trainer.certification_names_json }}"
                                                 >
                                                     {{ trainer.full_name }}
                                                 </option>
@@ -394,7 +394,7 @@
                                     </div>
                                 </div>
                                 <p class="field-hint" id="assignment-hint">
-                                    Regular slots accept any active trainer. Monday &amp; Wednesday special slots require a certified active trainer.
+                                    Regular slots accept any active trainer. Special slots require a certified active trainer.
                                 </p>
                                 <div class="admin-form-footer">
                                     <button class="button button-primary button-compact" type="submit">Assign trainer</button>
@@ -444,7 +444,7 @@
                                         </div>
                                         <div class="admin-item-actions">
                                             {% if workout.eligible_trainers %}
-                                                <form class="inline-replace-form" method="post" action="{{ url_for('admin_replace_workout_trainer', workout_id=workout.id) }}">
+                                                <form class="inline-replace-form" method="post" action="{{ url_for('admin_replace_workout_trainer', workout_date=workout.workout_date_iso, start_time=workout.raw_start_time) }}">
                                                     <input type="hidden" name="return_section" value="{{ active_section or '' }}">
                                                     <select name="trainer_id" aria-label="Replacement trainer" required>
                                                         {% for candidate in workout.eligible_trainers %}
@@ -498,7 +498,7 @@
                                 </div>
                                 <div class="form-field">
                                     <label for="new-training-price">Registration price (₪)</label>
-                                    <input id="new-training-price" name="price" type="number" min="0" step="0.01" value="80.00" required>
+                                    <input id="new-training-price" name="price" type="number" min="0.01" step="0.01" value="45.00" required>
                                 </div>
                             </div>
                             <div class="admin-form-footer">
@@ -519,13 +519,14 @@
                                                 {{ training.certified_active_count }} certified active {{ 'trainer' if training.certified_active_count == 1 else 'trainers' }}
                                             </span>
                                         </div>
-                                        <form class="admin-form" method="post" action="{{ url_for('admin_update_special_training', training_id=training.id) }}">
+                                        <form class="admin-form" method="post" action="{{ url_for('admin_update_special_training') }}">
                                             <input type="hidden" name="return_section" value="{{ active_section or '' }}">
+                                            <input type="hidden" name="original_name" value="{{ training.name }}">
                                             <div class="admin-form-grid">
                                                 <div class="form-field">
-                                                    <label for="training-name-{{ training.id }}">Name</label>
+                                                    <label for="training-name-{{ training.slug }}">Name</label>
                                                     <input
-                                                        id="training-name-{{ training.id }}"
+                                                        id="training-name-{{ training.slug }}"
                                                         name="name"
                                                         type="text"
                                                         maxlength="100"
@@ -534,9 +535,9 @@
                                                     >
                                                 </div>
                                                 <div class="form-field">
-                                                    <label for="training-difficulty-{{ training.id }}">Difficulty (1–5)</label>
+                                                    <label for="training-difficulty-{{ training.slug }}">Difficulty (1–5)</label>
                                                     <input
-                                                        id="training-difficulty-{{ training.id }}"
+                                                        id="training-difficulty-{{ training.slug }}"
                                                         name="difficulty"
                                                         type="number"
                                                         min="1"
@@ -546,9 +547,9 @@
                                                     >
                                                 </div>
                                                 <div class="form-field">
-                                                    <label for="training-capacity-{{ training.id }}">Max participants (1–20)</label>
+                                                    <label for="training-capacity-{{ training.slug }}">Max participants (1–20)</label>
                                                     <input
-                                                        id="training-capacity-{{ training.id }}"
+                                                        id="training-capacity-{{ training.slug }}"
                                                         name="max_participants"
                                                         type="number"
                                                         min="1"
@@ -558,12 +559,12 @@
                                                     >
                                                 </div>
                                                 <div class="form-field">
-                                                    <label for="training-price-{{ training.id }}">Price (₪)</label>
+                                                    <label for="training-price-{{ training.slug }}">Price (₪)</label>
                                                     <input
-                                                        id="training-price-{{ training.id }}"
+                                                        id="training-price-{{ training.slug }}"
                                                         name="price"
                                                         type="number"
-                                                        min="0"
+                                                        min="0.01"
                                                         step="0.01"
                                                         value="{{ training.price_input }}"
                                                         required
@@ -597,7 +598,7 @@
                     </div>
 
                     <p class="helper-note admin-section-note">
-                        Update the Monthly or Yearly membership price at any time. Changes apply immediately to new purchases while preserving amounts already paid on past purchases.
+                        Update the Monthly or Annual membership price at any time. Changes apply immediately to new purchases while preserving amounts already paid on past purchases.
                     </p>
 
                     <div class="admin-list admin-plans-list">
@@ -667,21 +668,26 @@
                     function syncTrainerOptions() {
                         const selectedSlot = slotSelect.options[slotSelect.selectedIndex];
                         const isSpecial = selectedSlot && selectedSlot.dataset.workoutType === "special";
-                        const requiredTrainingId = isSpecial ? specialSelect.value : "";
+                        const requiredTrainingName = isSpecial ? specialSelect.value : "";
                         let eligibleCount = 0;
 
                         Array.from(trainerSelect.options).forEach((option) => {
                             if (!option.value) {
                                 return;
                             }
-                            if (!isSpecial || !requiredTrainingId) {
+                            if (!isSpecial || !requiredTrainingName) {
                                 option.disabled = false;
                                 option.hidden = false;
                                 eligibleCount += 1;
                                 return;
                             }
-                            const certIds = (option.dataset.certIds || "").split(",").filter(Boolean);
-                            const eligible = certIds.includes(requiredTrainingId);
+                            let certNames = [];
+                            try {
+                                certNames = JSON.parse(option.dataset.certNames || "[]");
+                            } catch (err) {
+                                certNames = [];
+                            }
+                            const eligible = certNames.includes(requiredTrainingName);
                             option.disabled = !eligible;
                             option.hidden = !eligible;
                             if (eligible) {
@@ -694,12 +700,12 @@
                         }
 
                         if (assignmentHint) {
-                            if (isSpecial && requiredTrainingId && eligibleCount === 0) {
+                            if (isSpecial && requiredTrainingName && eligibleCount === 0) {
                                 assignmentHint.textContent = "No active trainer is certified for this special training yet. Certify a trainer first.";
                             } else if (isSpecial) {
                                 assignmentHint.textContent = "Only active trainers certified for the selected special training can be assigned.";
                             } else {
-                                assignmentHint.textContent = "Regular slots accept any active trainer. Monday & Wednesday special slots require a certified active trainer.";
+                                assignmentHint.textContent = "Regular slots accept any active trainer. Special slots require a certified active trainer.";
                             }
                         }
                     }
