@@ -424,6 +424,29 @@ a {
     box-shadow: inset 0 2px 5px rgba(0, 0, 0, .38);
 }
 
+.theme-toggle {
+    width: 40px;
+    padding: 0;
+    flex: 0 0 auto;
+}
+
+.theme-toggle span {
+    display: flex;
+}
+
+.theme-toggle .theme-icon-sun,
+.dark-mode .theme-toggle .theme-icon-moon {
+    display: none;
+}
+
+.dark-mode .theme-toggle .theme-icon-sun {
+    display: flex;
+}
+
+.theme-toggle:hover .nav-btn-icon {
+    stroke: #F0DFB4;
+}
+
 .nav-action-cta {
     padding: 8px 22px;
     border: 1.5px solid var(--gold-border);
@@ -679,12 +702,14 @@ h1 span {
 /* Full-window scenes behind the login and sign-up forms. The layer is fixed so the
    picture keeps its size while a long form scrolls over it. */
 .scene-stable,
-.scene-meadow {
+.scene-meadow,
+.scene-workouts {
     isolation: isolate;
 }
 
 .scene-stable::before,
-.scene-meadow::before {
+.scene-meadow::before,
+.scene-workouts::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -699,6 +724,18 @@ h1 span {
 
 .scene-meadow::before {
     background-image: url("images/2-meadow.png");
+}
+
+.scene-workouts::before {
+    background-image: url("images/5-day-light.webp");
+}
+
+/* The count sits over the horses, so it gets its own label to stay readable. */
+.scene-workouts .workout-count-summary {
+    padding: 9px 14px;
+    border-radius: 14px;
+    background: #F1EBF7;
+    color: #432747;
 }
 
 /* Homepage scene. It hangs from the logo's box, with the picture's glow (67.2%, 47.2%)
@@ -763,6 +800,184 @@ h1 span {
         --fade-sides: linear-gradient(#000, #000);
         width: max(153vw, 1150px);
     }
+}
+
+/* Dark mode: night versions of the three scenes and the logo. */
+.dark-mode {
+    background: #3F2359;
+}
+
+.dark-mode .scene-stable::before {
+    background-image: url("images/1-stable-dark.webp");
+}
+
+.dark-mode .scene-meadow::before {
+    background-image: url("images/2-meadow-dark.png");
+}
+
+.dark-mode .scene-workouts::before {
+    background-image: url("images/5-night.webp");
+}
+
+.dark-mode .scene-home {
+    background: linear-gradient(180deg, #482B64 0%, #3F2359 50%, #371D50 100%);
+}
+
+.dark-mode .scene-home .hero-art::before {
+    background-image: url("images/home-dark-without-logo.png");
+}
+
+.dark-mode .brand-image {
+    content: url("images/logo-dark.png");
+}
+
+/* Light text wherever it sits straight on the night background. */
+.dark-mode :is(.scene-home main, .profile-intro, .workouts-hero-copy, .workout-count-summary) {
+    --plum: #FFFFFF;
+    --muted: #EDE4F2;
+    --purple: #F0DFB4;
+}
+
+.dark-mode :is(.scene-home, .workouts-tier-panel, .workout-toolbar-right, .workouts-callout, .admin-intro-actions) .button-secondary {
+    border-color: rgba(255, 255, 255, .36);
+    background: rgba(255, 255, 255, .07);
+    color: var(--text-on-dark);
+}
+
+.dark-mode :is(.scene-home, .workouts-tier-panel, .workout-toolbar-right, .workouts-callout, .admin-intro-actions) .button-secondary:hover {
+    border-color: var(--gold-border);
+    background: rgba(200, 170, 130, .24);
+}
+
+.dark-mode .scene-home :is(.highlights, .highlight-point) {
+    border-color: rgba(226, 212, 226, .26);
+}
+
+/* Pages without a picture get a plain night background. Their see-through light cards
+   turn solid, so the dark text inside them stays readable. */
+.dark-mode body:not([class*="scene-"]) {
+    background:
+        radial-gradient(ellipse at 78% 45%, rgba(131, 90, 146, .38), transparent 40%),
+        linear-gradient(125deg, #482B64 0%, #3F2359 52%, #331A4C 100%);
+}
+
+.dark-mode :is(.summary-chip, .membership-notice-bar) {
+    background-color: #E6DBEF;
+}
+
+.dark-mode .flash-stack .form-success {
+    background: #E8F5EC;
+}
+
+.dark-mode .flash-stack .form-error {
+    background: #FAE7EC;
+}
+
+/* Workouts in dark mode: purple glass cards with light text, like the other panels. */
+.dark-mode .scene-workouts :is(.workout-guest-card, .workout-accordion, .workouts-callout, .workout-filter-group, .workout-count-summary, .tier-pill) {
+    --plum: #FFFFFF;
+    --muted: #EDE4F2;
+    --purple: #F0DFB4;
+    border-color: var(--gold-border);
+    background: linear-gradient(120deg, #452E5E 0%, #57466A 55%, #645374 100%);
+    color: var(--text-on-dark);
+}
+
+.dark-mode .scene-workouts :is(.workout-guest-card, .workout-accordion, .workouts-callout) {
+    --amethyst: #FFFFFF;
+    border-width: 1.5px;
+    box-shadow: 0 18px 44px rgba(45, 20, 69, .24);
+}
+
+.dark-mode .scene-workouts :is(.workout-guest-card:hover, .workout-accordion:hover, .workout-accordion.is-open) {
+    border-color: var(--gold-accent);
+    box-shadow:
+        0 18px 44px rgba(45, 20, 69, .24),
+        0 0 18px rgba(212, 175, 55, .3);
+}
+
+.dark-mode .scene-workouts .workout-count-summary {
+    border: 1px solid var(--gold-border);
+}
+
+.dark-mode .scene-workouts .tier-member {
+    border-color: rgba(160, 226, 184, .5);
+    background: #1F4A35;
+    color: #DDF7E5;
+}
+
+.dark-mode .scene-workouts .tier-preview {
+    color: #FFEFC8;
+}
+
+/* The card drawings are pale, so they fade back behind the light text. */
+.dark-mode .workout-card-bg-img,
+.dark-mode :is(.workout-guest-card-special, .workout-accordion-special):hover .workout-card-bg-img {
+    opacity: .34;
+}
+
+.dark-mode .workout-card-scrim {
+    background: linear-gradient(100deg, rgba(69, 46, 94, .94) 0%, rgba(80, 60, 102, .7) 50%, rgba(100, 83, 116, .2) 100%);
+}
+
+.dark-mode .workout-guest-card-special .workout-type-name {
+    text-shadow: 0 1px 10px rgba(38, 20, 56, .8);
+}
+
+.dark-mode .scene-workouts :is(.workout-dates-block, .workout-session-list, .workout-session-details) {
+    border-top-color: rgba(226, 212, 226, .26);
+}
+
+.dark-mode .scene-workouts .workout-accordion-trigger:hover {
+    background: rgba(255, 255, 255, .06);
+}
+
+.dark-mode .scene-workouts .workout-session-card {
+    border-color: rgba(226, 212, 226, .26);
+    background: rgba(255, 255, 255, .06);
+    box-shadow: none;
+}
+
+.dark-mode .scene-workouts .workout-session-card:hover {
+    border-color: var(--gold-border);
+    background: rgba(255, 255, 255, .1);
+}
+
+.dark-mode .scene-workouts :is(.workout-date-pill, .dates-toggle-btn, .readonly-pill, .kind-regular, .member-chip, .session-time, .difficulty-badge) {
+    border-color: rgba(226, 212, 226, .36);
+    background: rgba(92, 74, 112, .72);
+    box-shadow: none;
+    color: var(--text-on-dark);
+}
+
+.dark-mode .scene-workouts :is(.workout-date-pill, .dates-toggle-btn):hover {
+    border-color: var(--gold-border);
+    background: rgba(118, 96, 128, .85);
+}
+
+.dark-mode .scene-workouts :is(.kind-special, .difficulty-special) {
+    border-color: rgba(212, 175, 55, .7);
+    background: rgba(98, 74, 78, .85);
+    color: #FFF0C4;
+}
+
+.dark-mode .scene-workouts .date-sep,
+.dark-mode .scene-workouts .difficulty-pip:not(.is-filled, .is-soft) {
+    background: rgba(255, 255, 255, .34);
+}
+
+.dark-mode .scene-workouts .dates-toggle-count {
+    background: rgba(255, 255, 255, .16);
+}
+
+.dark-mode .scene-workouts .workout-accordion .toggle-chevron-circle {
+    border-color: var(--gold-border);
+    background: rgba(38, 20, 56, .5);
+    color: #F4DF9A;
+}
+
+.dark-mode .scene-workouts .filter-pill:not(.is-selected):hover {
+    background: rgba(255, 255, 255, .12);
 }
 
 .auth-main {
@@ -3344,6 +3559,30 @@ h1.profile-title {
     }
 }
 
+@media (max-width: 560px) {
+    .site-header-inner {
+        width: calc(100% - 24px);
+        gap: 10px 8px;
+    }
+
+    .header-brand {
+        gap: 8px;
+    }
+
+    .brand-wordmark {
+        font-size: 1.1rem;
+    }
+
+    .header-actions {
+        gap: 6px;
+    }
+
+    .nav-action:not(.theme-toggle) {
+        padding: 6px 10px;
+        font-size: .78rem;
+    }
+}
+
 @media (max-width: 760px) {
     :root {
         --header-offset: 32px;
@@ -3486,11 +3725,20 @@ h1.profile-title {
         flex-wrap: wrap;
     }
 
+    div.header-actions {
+        flex-wrap: nowrap;
+    }
+
     .nav-btn,
     .nav-action {
         min-height: 34px;
         padding: 6px 10px;
         font-size: .78rem;
+    }
+
+    .theme-toggle {
+        width: 34px;
+        padding: 0;
     }
 
     .nav-btn.is-active {

@@ -53,6 +53,15 @@
             <path d="M10 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h4"></path>
             <path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"></path>
         </svg>
+    {% elif name == 'sun' %}
+        <svg class="nav-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"></path>
+        </svg>
+    {% elif name == 'moon' %}
+        <svg class="nav-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2Z"></path>
+        </svg>
     {% endif %}
 {%- endmacro %}
 
@@ -87,7 +96,12 @@
             </nav>
         {% endif %}
 
-        {% if nav.action_items or nav.show_role_badge or current_user %}
+        <div class="header-actions">
+            <button class="nav-action nav-action-secondary theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+                <span class="theme-icon-moon">{{ nav_icon('moon') }}</span>
+                <span class="theme-icon-sun">{{ nav_icon('sun') }}</span>
+            </button>
+            {% if nav.action_items or nav.show_role_badge or current_user %}
             <nav class="header-actions" aria-label="Account">
                 {% if nav.show_role_badge %}
                     <span class="role-badge" aria-label="Administrator account">{{ nav.role_label }}</span>
@@ -134,7 +148,8 @@
                     </details>
                 {% endif %}
             </nav>
-        {% endif %}
+            {% endif %}
+        </div>
     </div>
 </header>
 {% if current_user %}
