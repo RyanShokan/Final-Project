@@ -48,6 +48,11 @@
         <svg class="nav-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M12 3.5 14.3 9l5.7.5-4.3 3.7 1.3 5.5L12 15.8l-5 2.9 1.3-5.5L4 9.5l5.7-.5L12 3.5Z"></path>
         </svg>
+    {% elif name == 'logout' %}
+        <svg class="nav-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M10 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h4"></path>
+            <path d="M10 12h10M16.5 8.5 20 12l-3.5 3.5"></path>
+        </svg>
     {% endif %}
 {%- endmacro %}
 
@@ -55,11 +60,13 @@
     <div class="site-header-inner">
         <a class="header-brand" href="{{ nav.brand_href }}" aria-label="FITTAU Home">
             <span class="brand-emblem" aria-hidden="true">
-                <img
-                    class="brand-emblem-img"
-                    src="{{ url_for('static', filename='images/Logo_Without_background.png') }}"
-                    alt=""
-                >
+                <svg class="brand-emblem-img" viewBox="610 150 990 1072" focusable="false">
+                    <image
+                        href="{{ url_for('static', filename='images/Logo_Without_background.png') }}"
+                        width="2212"
+                        height="1659"
+                    ></image>
+                </svg>
             </span>
             <span class="brand-wordmark">FITTAU</span>
         </a>
@@ -80,12 +87,12 @@
             </nav>
         {% endif %}
 
-        {% if nav.action_items or nav.show_role_badge %}
+        {% if nav.action_items or nav.show_role_badge or current_user %}
             <nav class="header-actions" aria-label="Account">
                 {% if nav.show_role_badge %}
                     <span class="role-badge" aria-label="Administrator account">{{ nav.role_label }}</span>
                 {% endif %}
-                {% for item in nav.action_items %}
+                {% for item in nav.action_items if not (current_user and item.id == 'logout') %}
                     {% if item.method == 'post' %}
                         <form class="header-logout-form" method="post" action="{{ item.href }}">
                             <button class="nav-action nav-action-{{ item.variant }}" type="submit">
@@ -98,7 +105,38 @@
                         </a>
                     {% endif %}
                 {% endfor %}
+                {% if current_user %}
+                    {% set first = current_user.first_name or '' %}
+                    {% set last = current_user.last_name or '' %}
+                    {% set full_name = (first ~ ' ' ~ last)|trim or current_user.email %}
+                    <details class="account-menu">
+                        <summary class="account-avatar" aria-label="Account menu for {{ full_name }}" title="{{ full_name }}">
+                            <span aria-hidden="true">{{ (first[:1] ~ last[:1]) or current_user.email[:1] }}</span>
+                        </summary>
+                        <div class="account-dropdown">
+                            <div class="account-identity">
+                                <strong dir="auto">{{ full_name }}</strong>
+                                <span>{{ current_user.email }}</span>
+                            </div>
+                            {% for item in nav.account_items %}
+                                <a class="account-link" href="{{ item.href }}">
+                                    {{ nav_icon(item.icon) }}
+                                    <span>{{ item.label }}</span>
+                                </a>
+                            {% endfor %}
+                            <form class="account-logout-form" method="post" action="{{ url_for('logout') }}">
+                                <button class="account-link" type="submit">
+                                    {{ nav_icon('logout') }}
+                                    <span>Log out</span>
+                                </button>
+                            </form>
+                        </div>
+                    </details>
+                {% endif %}
             </nav>
         {% endif %}
     </div>
 </header>
+{% if current_user %}
+    <script src="{{ url_for('static', filename='account-menu.js', v=1) }}" defer></script>
+{% endif %}

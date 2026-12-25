@@ -8,7 +8,9 @@
     --amethyst: #2D1445;
     --amethyst-deep: #1E0D30;
     --amethyst-soft: #3D1F5C;
-    --navbar-bg: rgba(45, 20, 69, 0.86);
+    --navbar-bg: linear-gradient(100deg, rgba(50, 29, 74, .97) 0%, rgba(66, 47, 88, .95) 45%, rgba(94, 77, 108, .93) 100%);
+    --gold-metal: linear-gradient(90deg, #A88B5A 0%, #C8B896 25%, #F0DFB4 50%, #C8B896 75%, #A88B5A 100%);
+    --header-offset: 48px;
     --glass-blur: blur(16px);
     --gold-accent: #D4AF37;
     --gold-border: #C8B896;
@@ -30,6 +32,7 @@ body {
     min-width: 320px;
     min-height: 100vh;
     margin: 0;
+    padding-top: var(--header-offset);
     background:
         radial-gradient(ellipse at 78% 45%, rgba(166, 127, 190, .4), transparent 40%),
         radial-gradient(ellipse at 12% 8%, rgba(238, 225, 245, .78), transparent 40%),
@@ -65,28 +68,22 @@ a {
 
 .site-header {
     position: sticky;
-    top: 0;
+    top: 18px; /* room for the logo crest above the bar while scrolling */
     z-index: 100;
     width: 100%;
     min-height: 72px;
-    background: linear-gradient(
-        90deg,
-        rgba(34, 14, 54, .94) 0%,
-        rgba(56, 29, 84, .86) 50%,
-        rgba(45, 20, 69, .94) 100%
-    );
+    background: var(--navbar-bg);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
-    border-top: 1px solid rgba(200, 184, 150, .5);
-    border-bottom: 1.5px solid var(--gold-border);
-    box-shadow:
-        0 1px 0 rgba(212, 175, 55, .28),
-        0 10px 28px rgba(30, 13, 48, .22);
+    border: solid transparent;
+    border-width: 3px 0;
+    border-image: var(--gold-metal) 1;
+    box-shadow: 0 10px 26px rgba(45, 20, 69, .24);
 }
 
 .site-header-inner {
     width: min(1440px, calc(100% - 48px));
-    min-height: 72px;
+    min-height: 68px;
     margin: 0 auto;
     padding: 8px 0;
     display: grid;
@@ -107,60 +104,43 @@ a {
 }
 
 .brand-emblem {
-    position: relative;
-    display: inline-block;
-    width: 48px;
-    height: 52px;
+    display: block;
+    width: 94px;
+    height: 102px;
+    margin: -27px 0;
     flex: 0 0 auto;
-    overflow: hidden;
-    border: 1.5px solid var(--gold-border);
-    border-radius: 12px 12px 22px 22px;
-    background: radial-gradient(
-        circle at 50% 42%,
-        rgba(255, 250, 240, .96) 0%,
-        rgba(241, 235, 247, .9) 68%,
-        rgba(200, 184, 150, .42) 100%
-    );
-    box-shadow:
-        0 0 14px rgba(212, 175, 55, .34),
-        inset 0 0 0 1px rgba(255, 248, 224, .35);
-    transition: border-color var(--transition-ui), box-shadow var(--transition-ui), transform var(--transition-ui);
+    filter: drop-shadow(0 0 1px #F0DFB4) drop-shadow(0 0 1px #F0DFB4) drop-shadow(0 0 6px rgba(212, 175, 55, .5));
+    transition: filter var(--transition-ui), transform var(--transition-ui);
 }
 
 .brand-emblem-img {
-    position: absolute;
-    top: -1px;
-    left: 50%;
-    width: 192%;
-    max-width: none;
-    height: auto;
-    transform: translateX(-50%);
+    display: block;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
 }
 
 .brand-wordmark {
-    color: #E7D2A3;
+    background: linear-gradient(180deg, #F3E3BC 0%, #D9C08A 50%, #B8965A 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 1.38rem;
+    font-size: 1.6rem;
     font-weight: 600;
-    letter-spacing: .14em;
-    line-height: 1;
+    letter-spacing: .06em;
+    line-height: 1.1;
     text-transform: uppercase;
-    text-shadow: 0 1px 10px rgba(212, 175, 55, .28);
-    transition: color var(--transition-ui), text-shadow var(--transition-ui);
+    transition: filter var(--transition-ui);
 }
 
 .header-brand:hover .brand-emblem {
-    border-color: var(--gold-accent);
-    box-shadow:
-        0 0 18px rgba(212, 175, 55, .52),
-        inset 0 0 0 1px rgba(255, 248, 224, .48);
+    filter: drop-shadow(0 0 1px #F0DFB4) drop-shadow(0 0 1px #F0DFB4) drop-shadow(0 0 10px rgba(212, 175, 55, .8));
     transform: translateY(-1px);
 }
 
 .header-brand:hover .brand-wordmark {
-    color: #F6E4B4;
-    text-shadow: 0 0 14px rgba(212, 175, 55, .42);
+    filter: brightness(1.1);
 }
 
 .header-nav {
@@ -179,12 +159,12 @@ a {
     gap: 8px;
     min-height: 40px;
     padding: 8px 18px;
-    border: 1px solid rgba(212, 175, 55, .25);
+    border: 1px solid rgba(226, 212, 226, .3);
     border-radius: var(--btn-radius);
-    background: rgba(255, 255, 255, .05);
-    color: rgba(255, 255, 255, .92);
-    font-size: .88rem;
-    font-weight: 600;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%);
+    color: var(--text-on-dark);
+    font-size: .92rem;
+    font-weight: 500;
     line-height: 1;
     text-decoration: none;
     white-space: nowrap;
@@ -201,7 +181,7 @@ a {
     height: 17px;
     flex: 0 0 auto;
     fill: none;
-    stroke: rgba(231, 210, 163, .88);
+    stroke: #D9C08A;
     stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -209,12 +189,10 @@ a {
 }
 
 .nav-btn:hover {
-    border-color: var(--gold-border);
-    background: rgba(212, 175, 55, .12);
+    border-color: rgba(200, 184, 150, .75);
+    background: linear-gradient(180deg, rgba(200, 170, 130, .26) 0%, rgba(200, 170, 130, .14) 100%);
     color: var(--text-on-dark);
-    box-shadow:
-        0 0 12px rgba(212, 175, 55, .24),
-        inset 0 1px 0 rgba(255, 255, 255, .12);
+    box-shadow: 0 0 8px rgba(212, 175, 55, .2);
 }
 
 .nav-btn:hover .nav-btn-icon {
@@ -230,15 +208,11 @@ a {
 .nav-btn.is-active {
     padding: 7px 17px;
     border: 2px solid var(--gold-accent);
-    background: linear-gradient(
-        180deg,
-        rgba(212, 175, 55, .22) 0%,
-        rgba(212, 175, 55, .10) 100%
-    );
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(212, 175, 55, .2) 100%);
     color: var(--text-on-dark);
     box-shadow:
-        0 0 16px rgba(212, 175, 55, .42),
-        inset 0 -2px 10px rgba(212, 175, 55, .26);
+        0 3px 12px rgba(212, 175, 55, .42),
+        inset 0 -3px 7px -2px rgba(255, 214, 90, .65);
 }
 
 .nav-btn.is-active .nav-btn-icon {
@@ -278,6 +252,138 @@ a {
     margin: 0;
 }
 
+.account-menu {
+    position: relative;
+    /* Keeps the centered dropdown on screen; shrinks to 0 once the page has side margins. */
+    margin-right: clamp(0px, calc(82px - (100vw - 1440px) / 2), 58px);
+}
+
+.account-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border: 1.5px solid var(--gold-border);
+    border-radius: 50%;
+    background: linear-gradient(120deg, #554070 0%, #6F5C80 50%, #8D7B9A 100%);
+    color: #FFF6DC;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    line-height: 1;
+    text-transform: uppercase;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 0 12px rgba(212, 175, 55, .28);
+    transition: border-color var(--transition-ui), box-shadow var(--transition-ui);
+}
+
+.account-avatar::-webkit-details-marker {
+    display: none;
+}
+
+.account-avatar:hover,
+.account-menu[open] .account-avatar {
+    border-color: var(--gold-accent);
+    box-shadow: 0 0 18px rgba(212, 175, 55, .52);
+}
+
+.account-dropdown {
+    position: absolute;
+    top: calc(100% + 20px);
+    left: 50%;
+    width: 196px;
+    padding: 10px;
+    display: grid;
+    gap: 8px;
+    border: 1.5px solid var(--gold-border);
+    border-radius: 16px;
+    background: linear-gradient(120deg, #4A3363 0%, #5E4D6C 55%, #7A6888 100%);
+    box-shadow: 0 14px 32px rgba(45, 20, 69, .28);
+    transform: translateX(-50%);
+    animation: account-open .22s ease-out;
+}
+
+.account-dropdown::before {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    width: 13px;
+    height: 13px;
+    border: solid var(--gold-border);
+    border-width: 1.5px 0 0 1.5px;
+    background: #5A4869;
+    transform: translateX(-50%) rotate(45deg);
+}
+
+@keyframes account-open {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -6px);
+    }
+}
+
+.account-identity {
+    display: grid;
+    gap: 4px;
+    padding: 6px 4px 4px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.account-identity strong {
+    color: #FFF6DC;
+    font-size: .98rem;
+}
+
+.account-identity span {
+    color: rgba(255, 255, 255, .88);
+    font-size: .78rem;
+}
+
+.account-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid rgba(226, 212, 226, .3);
+    border-radius: var(--btn-radius);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%);
+    color: var(--text-on-dark);
+    font-family: inherit;
+    font-size: .9rem;
+    font-weight: 500;
+    line-height: 1;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color var(--transition-ui),
+        border-color var(--transition-ui),
+        box-shadow var(--transition-ui);
+}
+
+.account-link .nav-btn-icon {
+    stroke: #F0DFB4;
+}
+
+.account-link:hover {
+    border-color: var(--gold-border);
+    background: rgba(200, 170, 130, .24);
+    box-shadow: 0 0 8px rgba(212, 175, 55, .24);
+}
+
+.account-logout-form {
+    margin: 0;
+}
+
 .nav-action {
     display: inline-flex;
     align-items: center;
@@ -301,16 +407,15 @@ a {
 }
 
 .nav-action-secondary {
-    border: 1px solid rgba(255, 255, 255, .18);
-    background: rgba(255, 255, 255, .05);
-    color: rgba(255, 255, 255, .94);
+    border: 1px solid rgba(255, 255, 255, .34);
+    background: rgba(255, 255, 255, .04);
+    color: var(--text-on-dark);
 }
 
 .nav-action-secondary:hover {
-    border-color: rgba(200, 184, 150, .72);
-    background: rgba(255, 255, 255, .11);
+    border-color: rgba(255, 255, 255, .55);
+    background: rgba(255, 255, 255, .14);
     color: var(--text-on-dark);
-    box-shadow: 0 0 12px rgba(200, 184, 150, .24);
 }
 
 .nav-action-secondary:active {
@@ -321,31 +426,23 @@ a {
 
 .nav-action-cta {
     padding: 8px 22px;
-    border: 1px solid var(--gold-border);
-    background: linear-gradient(
-        180deg,
-        rgba(212, 175, 55, .24) 0%,
-        rgba(164, 128, 52, .14) 100%
-    );
+    border: 1.5px solid var(--gold-border);
+    background: linear-gradient(180deg, rgba(212, 175, 55, .08) 0%, rgba(240, 223, 180, .2) 100%);
     color: var(--text-on-dark);
-    letter-spacing: .06em;
+    letter-spacing: .03em;
     text-transform: uppercase;
     box-shadow:
-        inset 0 1px 0 rgba(255, 245, 215, .22),
-        0 2px 10px rgba(20, 8, 34, .28);
+        0 2px 8px rgba(30, 13, 48, .25),
+        inset 0 0 10px rgba(240, 223, 180, .16);
 }
 
 .nav-action-cta:hover {
-    border-color: var(--gold-accent);
-    background: linear-gradient(
-        180deg,
-        rgba(212, 175, 55, .36) 0%,
-        rgba(186, 146, 54, .22) 100%
-    );
+    border-color: #F0DFB4;
+    background: linear-gradient(180deg, rgba(212, 175, 55, .18) 0%, rgba(240, 223, 180, .32) 100%);
     color: var(--text-on-dark);
     box-shadow:
-        0 0 16px rgba(212, 175, 55, .42),
-        inset 0 1px 0 rgba(255, 248, 224, .34);
+        0 0 12px rgba(212, 175, 55, .4),
+        inset 0 0 10px rgba(240, 223, 180, .24);
 }
 
 .nav-action-cta:active {
@@ -363,7 +460,7 @@ a {
 
 .hero {
     width: min(1360px, calc(100% - 64px));
-    min-height: min(760px, calc(100vh - 72px));
+    min-height: min(760px, calc(100vh - 72px - var(--header-offset)));
     margin: 0 auto;
     display: grid;
     grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
@@ -447,6 +544,8 @@ h1 span {
 .button:focus-visible,
 .nav-btn:focus-visible,
 .nav-action:focus-visible,
+.account-avatar:focus-visible,
+.account-link:focus-visible,
 .header-brand:focus-visible {
     outline: 2px solid var(--gold-accent);
     outline-offset: 3px;
@@ -472,21 +571,21 @@ h1 span {
 
 .button-primary {
     border: 1.5px solid var(--gold-border);
-    background: linear-gradient(180deg, var(--amethyst-soft) 0%, var(--amethyst) 100%);
+    background: linear-gradient(180deg, #4A3363 0%, #655270 100%);
     color: var(--text-on-dark);
     box-shadow:
-        0 6px 18px rgba(45, 20, 69, .22),
-        inset 0 1px 0 rgba(212, 175, 55, .32);
+        0 6px 16px rgba(45, 20, 69, .2),
+        inset 0 0 10px rgba(240, 223, 180, .2);
 }
 
 .button-primary:hover {
     border-color: var(--gold-accent);
-    background: linear-gradient(180deg, #4B2770 0%, #351952 100%);
+    background: linear-gradient(180deg, #543A70 0%, #705B78 100%);
     color: var(--text-on-dark);
     box-shadow:
-        0 8px 22px rgba(45, 20, 69, .28),
-        0 0 14px rgba(212, 175, 55, .38),
-        inset 0 1px 0 rgba(255, 245, 215, .34);
+        0 8px 20px rgba(45, 20, 69, .24),
+        0 0 12px rgba(212, 175, 55, .4),
+        inset 0 0 10px rgba(240, 223, 180, .28);
 }
 
 .button-primary:active {
@@ -1290,7 +1389,7 @@ h1.profile-title {
 }
 
 .admin-sections .profile-card {
-    scroll-margin-top: 96px;
+    scroll-margin-top: 116px;
 }
 
 .admin-subpanel {
@@ -2912,6 +3011,203 @@ h1.profile-title {
     padding: 9px 12px;
 }
 
+/* Soft purple glass panels: every form and card shares the account menu's look.
+   Redefining the text colors here recolors everything inside the panel. */
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) {
+    --plum: #FFFFFF;
+    --amethyst: #FFFFFF;
+    --muted: #EDE4F2;
+    --purple: #F0DFB4;
+    border: 1.5px solid var(--gold-border);
+    background: linear-gradient(120deg, #452E5E 0%, #57466A 55%, #645374 100%);
+    color: var(--text-on-dark);
+    box-shadow: 0 18px 44px rgba(45, 20, 69, .24);
+}
+
+.auth-panel,
+.profile-card,
+.membership-plan-card {
+    border-radius: 24px;
+}
+
+.membership-plan-featured {
+    border-color: var(--gold-accent);
+    box-shadow:
+        0 18px 44px rgba(45, 20, 69, .24),
+        0 0 20px rgba(212, 175, 55, .34);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.detail-row, .purchase-period-box, .profile-declaration-toggle, .admin-subpanel, .admin-item, .cert-fieldset, .plan-price-block) {
+    border: 1px solid rgba(226, 212, 226, .26);
+    background: rgba(255, 255, 255, .06);
+    box-shadow: none;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.profile-card-header, .health-declaration, .inline-drawer, .workout-time-filter-row) {
+    border-color: rgba(226, 212, 226, .26);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select) {
+    border: 1px solid rgba(226, 212, 226, .42);
+    background-color: rgba(38, 20, 56, .34);
+    color: var(--text-on-dark);
+    color-scheme: dark;
+    transition:
+        background-color var(--transition-ui),
+        border-color var(--transition-ui),
+        box-shadow var(--transition-ui);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) input::placeholder {
+    color: rgba(255, 255, 255, .68);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) option {
+    background: #4A3363;
+    color: var(--text-on-dark);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select):hover {
+    border-color: var(--gold-border);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select):focus-visible {
+    border-color: var(--gold-accent);
+    background-color: rgba(38, 20, 56, .46);
+    outline: 2px solid rgba(240, 223, 180, .4);
+    outline-offset: 1px;
+    box-shadow: 0 0 12px rgba(212, 175, 55, .28);
+}
+
+/* Browsers paint saved logins pale blue; keep them in the panel's colors. */
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) input:-webkit-autofill {
+    -webkit-text-fill-color: #FFFFFF;
+    box-shadow: inset 0 0 0 100px #46325C;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-primary {
+    border: 1.5px solid var(--gold-border);
+    background: linear-gradient(180deg, rgba(212, 175, 55, .1) 0%, rgba(240, 200, 120, .16) 100%);
+    color: var(--text-on-dark);
+    box-shadow:
+        0 2px 8px rgba(30, 13, 48, .25),
+        inset 0 0 10px rgba(240, 223, 180, .16);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-primary:hover {
+    border-color: #F0DFB4;
+    background: linear-gradient(180deg, rgba(212, 175, 55, .16) 0%, rgba(240, 200, 120, .22) 100%);
+    box-shadow:
+        0 0 14px rgba(212, 175, 55, .42),
+        inset 0 0 10px rgba(240, 223, 180, .24);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-secondary {
+    border: 1px solid rgba(255, 255, 255, .36);
+    background: rgba(255, 255, 255, .07);
+    color: var(--text-on-dark);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-secondary:hover {
+    border-color: var(--gold-border);
+    background: rgba(200, 170, 130, .24);
+    box-shadow: 0 0 8px rgba(212, 175, 55, .24);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button:active {
+    background: rgba(30, 13, 48, .5);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .36);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-danger {
+    border-color: rgba(255, 178, 196, .6);
+    background: rgba(122, 44, 67, .5);
+    color: #FFE3EA;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-danger:hover {
+    border-color: #FFB2C4;
+    background: #7a2c43;
+    color: var(--text-on-dark);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .password-toggle:hover {
+    background: rgba(255, 255, 255, .12);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-track {
+    background: rgba(255, 255, 255, .28);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control input:checked + .toggle-track {
+    background: var(--gold-accent);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control input:focus-visible + .toggle-track {
+    outline-color: rgba(240, 223, 180, .6);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.readonly-pill, .cert-pill, .cert-checkbox, .kind-regular) {
+    border-color: rgba(226, 212, 226, .36);
+    background: rgba(255, 255, 255, .09);
+    color: var(--text-on-dark);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .cert-checkbox input {
+    accent-color: var(--gold-accent);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.kind-special, .plan-savings-pill) {
+    border-color: rgba(212, 175, 55, .7);
+    background: rgba(212, 175, 55, .16);
+    color: #FFF0C4;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.plan-footnote, .plan-asterisk) {
+    color: #F6E4B4;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .plan-regular-price {
+    text-decoration-color: #FFB2C4;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.status-approved, .status-active, .signed-confirmation, .form-success) {
+    border-color: rgba(160, 226, 184, .5);
+    background: rgba(30, 84, 52, .5);
+    color: #DDF7E5;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .status-pending {
+    border-color: rgba(240, 200, 110, .55);
+    background: rgba(104, 70, 14, .5);
+    color: #FFEFC8;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.status-inactive, .status-expired, .form-error) {
+    border-color: rgba(255, 178, 196, .5);
+    background: rgba(112, 34, 58, .5);
+    color: #FFE3EA;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .time-filter-btn {
+    border: 1px solid rgba(226, 212, 226, .3);
+    background: rgba(255, 255, 255, .07);
+    box-shadow: none;
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .time-filter-btn:hover {
+    border-color: var(--gold-border);
+    background: rgba(200, 170, 130, .24);
+}
+
+:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .time-filter-btn.is-selected {
+    border: 1.5px solid var(--gold-accent);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(212, 175, 55, .2) 100%);
+    box-shadow:
+        0 3px 12px rgba(212, 175, 55, .34),
+        inset 0 -3px 7px -2px rgba(255, 214, 90, .5);
+}
+
 @media (max-width: 980px) {
     .workout-search-row {
         grid-template-columns: 1fr 1fr;
@@ -2925,11 +3221,25 @@ h1.profile-title {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .site-header {
+        top: 0;
+    }
+
+    .account-menu {
+        margin-right: 64px;
+    }
+
     .site-header-inner {
         width: calc(100% - 36px);
         grid-template-columns: auto auto;
         row-gap: 10px;
         padding: 10px 0 12px;
+    }
+
+    .brand-emblem {
+        width: 78px;
+        height: 84px;
+        margin: -8px 0 -2px;
     }
 
     .header-actions {
@@ -2946,6 +3256,10 @@ h1.profile-title {
 }
 
 @media (max-width: 760px) {
+    :root {
+        --header-offset: 32px;
+    }
+
     .hero,
     .highlights,
     .profile-main,
@@ -3068,8 +3382,9 @@ h1.profile-title {
     }
 
     .brand-emblem {
-        width: 36px;
-        height: 40px;
+        width: 62px;
+        height: 67px;
+        margin: -6px 0 -2px;
     }
 
     .brand-wordmark {
@@ -3096,6 +3411,16 @@ h1.profile-title {
     .nav-action-cta {
         padding: 6px 11px;
         letter-spacing: .03em;
+    }
+
+    .account-menu {
+        margin-right: 73px;
+    }
+
+    .account-avatar {
+        width: 46px;
+        height: 46px;
+        font-size: 1rem;
     }
 
     .role-badge {
