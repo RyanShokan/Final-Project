@@ -2979,6 +2979,376 @@ h1.profile-title {
     stroke-linejoin: round;
 }
 
+/* Booking controls on the workouts page, and the member's schedule page */
+.session-booking {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.session-booking form {
+    margin: 0;
+}
+
+.session-booking .button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.session-booking-note {
+    color: var(--muted);
+    font-size: .88rem;
+    font-weight: 650;
+}
+
+.schedule-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+}
+
+.schedule-stack .helper-note + .admin-item {
+    margin-top: 16px;
+}
+
+.dark-mode .workouts-tier-panel .readonly-pill {
+    border-color: rgba(226, 212, 226, .36);
+    background: rgba(92, 74, 112, .72);
+    color: var(--text-on-dark);
+}
+
+.schedule-week + .schedule-week {
+    margin-top: 26px;
+}
+
+.schedule-week-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: .88rem;
+}
+
+.schedule-week-header h3 {
+    margin: 0;
+    color: var(--plum);
+    font-size: 1rem;
+}
+
+.schedule-stack[hidden],
+#schedule-calendar[hidden] {
+    display: none;
+}
+
+.schedule-view-switch {
+    display: inline-flex;
+    justify-self: start;
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid rgba(118, 87, 125, .2);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .48);
+}
+
+.dark-mode .schedule-view-switch {
+    --plum: #FFFFFF;
+    border-color: var(--gold-border);
+    background: rgba(255, 255, 255, .07);
+}
+
+.dark-mode .schedule-view-switch .filter-pill:not(.is-selected):hover {
+    background: rgba(255, 255, 255, .12);
+}
+
+.calendar-nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.calendar-nav .button {
+    width: auto;
+}
+
+.calendar-note {
+    flex: 1 1 auto;
+}
+
+.calendar-note a {
+    color: var(--plum);
+    font-weight: 700;
+    text-underline-offset: 3px;
+}
+
+/* The schedule page is a full-height column, so the calendar takes whatever height is
+   left under the header and fits the window without scrolling. */
+.schedule-page {
+    display: flex;
+    flex-direction: column;
+}
+
+.schedule-page .purchase-main,
+.schedule-page .schedule-stack:not([hidden]),
+#schedule-calendar:not([hidden]) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+.schedule-page .purchase-main {
+    margin-top: 24px;
+    margin-bottom: 16px;
+}
+
+.schedule-page #schedule-list {
+    flex: 0 0 auto;
+}
+
+.schedule-bar,
+.schedule-page .workouts-tier-panel {
+    display: flex;
+    align-items: center;
+    gap: 10px 12px;
+    flex-wrap: wrap;
+}
+
+.schedule-bar {
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.schedule-page h1.profile-title {
+    margin: 0;
+    font-size: 2.1rem;
+}
+
+.schedule-page .flash-stack {
+    margin-bottom: 14px;
+}
+
+#schedule-calendar {
+    padding: 14px 18px 18px;
+}
+
+#schedule-calendar > .profile-card-header {
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+#schedule-calendar > .profile-card-header h2 {
+    margin: 0;
+}
+
+/* Weekly calendar: hours share the height equally, and every event is placed by its
+   start time as a share of the visible hours. */
+.calendar-scroll {
+    display: flex;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    border-radius: 16px;
+}
+
+.calendar-scroll:focus-visible {
+    outline: 2px solid var(--gold-accent);
+    outline-offset: 3px;
+}
+
+.calendar-grid {
+    --day-heading: 34px;
+    --calendar-line: rgba(118, 87, 125, .2);
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-columns: 50px repeat(7, minmax(104px, 1fr));
+    min-width: 800px;
+    min-height: calc(var(--day-heading) + var(--hours) * 24px);
+    max-height: calc(var(--day-heading) + var(--hours) * 68px);
+    border: 1px solid var(--calendar-line);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .5);
+    overflow: hidden;
+}
+
+.calendar-hours {
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--day-heading);
+}
+
+.calendar-hours span {
+    flex: 1 1 0;
+    padding: 4px 8px 0 0;
+    border-top: 1px solid var(--calendar-line);
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: 650;
+    line-height: 1;
+    text-align: right;
+}
+
+.calendar-day {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    border-left: 1px solid var(--calendar-line);
+}
+
+.calendar-day h3 {
+    display: flex;
+    height: var(--day-heading);
+    margin: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: var(--plum);
+    font-size: .86rem;
+    font-weight: 700;
+}
+
+.calendar-day h3 span {
+    color: var(--muted);
+    font-size: .72rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.calendar-day.is-today {
+    background: rgba(212, 175, 55, .1);
+}
+
+.calendar-day.is-today h3 {
+    box-shadow: inset 0 3px 0 var(--gold-accent);
+}
+
+.calendar-day-slots {
+    position: relative;
+    flex: 1 1 auto;
+    background: linear-gradient(var(--calendar-line), var(--calendar-line)) 0 0 / 100% 1px no-repeat;
+}
+
+.calendar-day-slots::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent calc(100% - 1px), var(--calendar-line) 0) 0 0 / 100% calc(100% / var(--hours));
+}
+
+.calendar-event {
+    position: absolute;
+    top: calc(var(--start) / var(--hours) * 100% + 2px);
+    right: 3px;
+    left: 3px;
+    height: calc(var(--duration) / var(--hours) * 100% - 3px);
+    padding: 0;
+    border: 1px solid #A98DBA;
+    border-radius: 8px;
+    background: #DCCBE8;
+    color: #2B1638;
+    container-type: size;
+    font-family: inherit;
+    font-size: .76rem;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color var(--transition-ui), box-shadow var(--transition-ui);
+}
+
+/* Short rows show one line; taller rows stack the name over the full time. */
+.calendar-event-text {
+    display: flex;
+    height: 100%;
+    padding: 0 8px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.calendar-event strong {
+    min-width: 0;
+    font-size: .8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.calendar-event-end {
+    display: none;
+}
+
+@container (max-width: 180px) and (max-height: 29.9px) {
+    .calendar-event-text > span {
+        display: none;
+    }
+}
+
+@container (min-height: 30px) {
+    .calendar-event-text {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 0;
+    }
+
+    .calendar-event strong {
+        max-width: 100%;
+    }
+
+    .calendar-event-end {
+        display: inline;
+    }
+}
+
+.calendar-event.is-special {
+    border-color: #C9A646;
+    background: #F6E8BF;
+    color: #4A3508;
+}
+
+.calendar-event.is-past {
+    border-style: dashed;
+    opacity: .72;
+}
+
+.calendar-event:hover {
+    border-color: var(--gold-accent);
+    box-shadow: 0 4px 12px rgba(45, 20, 69, .2);
+}
+
+.calendar-event:focus-visible {
+    outline: 2px solid var(--gold-accent);
+    outline-offset: 1px;
+}
+
+@media (min-width: 761px) {
+    .schedule-page .purchase-main {
+        width: min(1500px, calc(100% - 64px));
+    }
+}
+
+.dark-mode .calendar-grid {
+    --calendar-line: rgba(226, 212, 226, .24);
+    background: rgba(255, 255, 255, .06);
+}
+
+.schedule-dialog {
+    width: min(520px, calc(100% - 36px));
+    margin: auto;
+}
+
+.schedule-dialog::backdrop {
+    background: rgba(30, 13, 48, .55);
+}
+
+.schedule-dialog .admin-item-actions {
+    margin-top: 24px;
+    justify-content: flex-end;
+}
+
 /* State 3 Difficulty Badge & Visual Pip Meter */
 .difficulty-badge {
     display: inline-flex;
@@ -3315,9 +3685,103 @@ h1.profile-title {
     padding: 9px 12px;
 }
 
-/* Soft purple glass panels: every form and card shares the account menu's look.
+/* Light mode panels: every form and card shares the look of images/login-light-concept.png.
    Redefining the text colors here recolors everything inside the panel. */
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) {
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) {
+    --plum: #332638;
+    --amethyst: #2B1638;
+    --muted: #6A5A74;
+    --purple: #76597C;
+    border: 1.5px solid #D6C8BB;
+    background: linear-gradient(145deg, #F2ECFA 0%, #EEE5F4 55%, #E8DDF0 100%);
+    color: var(--plum);
+    box-shadow:
+        0 18px 44px rgba(45, 20, 69, .16),
+        inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+
+:where(html:not(.dark-mode)) .membership-plan-featured {
+    border-color: var(--gold-accent);
+    box-shadow:
+        0 18px 44px rgba(45, 20, 69, .16),
+        0 0 20px rgba(212, 175, 55, .3);
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(h1, h2) {
+    color: var(--amethyst);
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.detail-row, .purchase-period-box, .profile-declaration-toggle, .admin-subpanel, .admin-item, .cert-fieldset, .plan-price-block) {
+    border: 1px solid rgba(201, 181, 214, .7);
+    background: rgba(255, 255, 255, .5);
+    box-shadow: none;
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select) {
+    border: 1px solid #C9B5D6;
+    background-color: #FAF8FC;
+    color: var(--plum);
+    box-shadow: inset 0 2px 3px rgba(67, 39, 71, .05);
+    transition:
+        background-color var(--transition-ui),
+        border-color var(--transition-ui),
+        box-shadow var(--transition-ui);
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) input::placeholder {
+    color: #83738D;
+    opacity: 1;
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select):hover {
+    border-color: #A98DBA;
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select):focus-visible {
+    border-color: var(--purple);
+    background-color: #FFFFFF;
+    outline: 2px solid rgba(118, 87, 125, .26);
+    outline-offset: 1px;
+}
+
+/* Browsers paint saved logins pale blue; keep them in the panel's colors. */
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) input:-webkit-autofill {
+    -webkit-text-fill-color: #332638;
+    box-shadow: inset 0 0 0 100px #FAF8FC;
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.button-primary, .time-filter-btn.is-selected) {
+    border: 1.5px solid var(--gold-border);
+    background: linear-gradient(100deg, #452A5E 0%, #57406A 55%, #665070 100%);
+    color: var(--text-on-dark);
+    box-shadow: 0 6px 16px rgba(45, 20, 69, .24);
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-primary:hover {
+    border-color: var(--gold-accent);
+    background: linear-gradient(100deg, #50336B 0%, #634A77 55%, #725B7C 100%);
+    box-shadow:
+        0 8px 20px rgba(45, 20, 69, .26),
+        0 0 12px rgba(212, 175, 55, .4);
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-primary:active {
+    background: var(--amethyst-deep);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .42);
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .password-toggle {
+    color: #5A3F6B;
+}
+
+:where(html:not(.dark-mode)) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .auth-switch a {
+    color: #3D2257;
+}
+
+/* Dark mode panels: every form and card shares the account menu's purple glass look.
+   Redefining the text colors here recolors everything inside the panel.
+   :where() adds no specificity, so these rules rank the same as the light ones above. */
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) {
     --plum: #FFFFFF;
     --amethyst: #FFFFFF;
     --muted: #EDE4F2;
@@ -3334,24 +3798,24 @@ h1.profile-title {
     border-radius: 24px;
 }
 
-.membership-plan-featured {
+:where(.dark-mode) .membership-plan-featured {
     border-color: var(--gold-accent);
     box-shadow:
         0 18px 44px rgba(45, 20, 69, .24),
         0 0 20px rgba(212, 175, 55, .34);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.detail-row, .purchase-period-box, .profile-declaration-toggle, .admin-subpanel, .admin-item, .cert-fieldset, .plan-price-block) {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.detail-row, .purchase-period-box, .profile-declaration-toggle, .admin-subpanel, .admin-item, .cert-fieldset, .plan-price-block) {
     border: 1px solid rgba(226, 212, 226, .26);
     background: rgba(255, 255, 255, .06);
     box-shadow: none;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.profile-card-header, .health-declaration, .inline-drawer, .workout-time-filter-row) {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.profile-card-header, .health-declaration, .inline-drawer, .workout-time-filter-row) {
     border-color: rgba(226, 212, 226, .26);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select) {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select) {
     border: 1px solid rgba(226, 212, 226, .42);
     background-color: rgba(38, 20, 56, .34);
     color: var(--text-on-dark);
@@ -3362,20 +3826,20 @@ h1.profile-title {
         box-shadow var(--transition-ui);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) input::placeholder {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) input::placeholder {
     color: rgba(255, 255, 255, .68);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) option {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) option {
     background: #4A3363;
     color: var(--text-on-dark);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select):hover {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select):hover {
     border-color: var(--gold-border);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select):focus-visible {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"]), select):focus-visible {
     border-color: var(--gold-accent);
     background-color: rgba(38, 20, 56, .46);
     outline: 2px solid rgba(240, 223, 180, .4);
@@ -3384,12 +3848,12 @@ h1.profile-title {
 }
 
 /* Browsers paint saved logins pale blue; keep them in the panel's colors. */
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) input:-webkit-autofill {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) input:-webkit-autofill {
     -webkit-text-fill-color: #FFFFFF;
     box-shadow: inset 0 0 0 100px #46325C;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-primary {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-primary {
     border: 1.5px solid var(--gold-border);
     background: linear-gradient(180deg, rgba(212, 175, 55, .1) 0%, rgba(240, 200, 120, .16) 100%);
     color: var(--text-on-dark);
@@ -3398,7 +3862,7 @@ h1.profile-title {
         inset 0 0 10px rgba(240, 223, 180, .16);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-primary:hover {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-primary:hover {
     border-color: #F0DFB4;
     background: linear-gradient(180deg, rgba(212, 175, 55, .16) 0%, rgba(240, 200, 120, .22) 100%);
     box-shadow:
@@ -3406,105 +3870,105 @@ h1.profile-title {
         inset 0 0 10px rgba(240, 223, 180, .24);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-secondary {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-secondary {
     border: 1px solid rgba(255, 255, 255, .36);
     background: rgba(255, 255, 255, .07);
     color: var(--text-on-dark);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-secondary:hover {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-secondary:hover {
     border-color: var(--gold-border);
     background: rgba(200, 170, 130, .24);
     box-shadow: 0 0 8px rgba(212, 175, 55, .24);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button:active {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button:active {
     background: rgba(30, 13, 48, .5);
     box-shadow: inset 0 2px 6px rgba(0, 0, 0, .36);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-danger {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-danger {
     border-color: rgba(255, 178, 196, .6);
     background: rgba(122, 44, 67, .5);
     color: #FFE3EA;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-danger:hover {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .button-danger:hover {
     border-color: #FFB2C4;
     background: #7a2c43;
     color: var(--text-on-dark);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .password-toggle:hover {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .password-toggle:hover {
     background: rgba(255, 255, 255, .12);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-track {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-track {
     background: rgba(255, 255, 255, .28);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control input:checked + .toggle-track {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control input:checked + .toggle-track {
     background: var(--gold-accent);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control input:focus-visible + .toggle-track {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control input:focus-visible + .toggle-track {
     outline-color: rgba(240, 223, 180, .6);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.readonly-pill, .cert-pill, .cert-checkbox, .kind-regular) {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.readonly-pill, .cert-pill, .cert-checkbox, .kind-regular) {
     border-color: rgba(226, 212, 226, .36);
     background: rgba(255, 255, 255, .09);
     color: var(--text-on-dark);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .cert-checkbox input {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .cert-checkbox input {
     accent-color: var(--gold-accent);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.kind-special, .plan-savings-pill) {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.kind-special, .plan-savings-pill) {
     border-color: rgba(212, 175, 55, .7);
     background: rgba(212, 175, 55, .16);
     color: #FFF0C4;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.plan-footnote, .plan-asterisk) {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.plan-footnote, .plan-asterisk) {
     color: #F6E4B4;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .plan-regular-price {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .plan-regular-price {
     text-decoration-color: #FFB2C4;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.status-approved, .status-active, .signed-confirmation, .form-success) {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.status-approved, .status-active, .signed-confirmation, .form-success) {
     border-color: rgba(160, 226, 184, .5);
     background: rgba(30, 84, 52, .5);
     color: #DDF7E5;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .status-pending {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .status-pending {
     border-color: rgba(240, 200, 110, .55);
     background: rgba(104, 70, 14, .5);
     color: #FFEFC8;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.status-inactive, .status-expired, .form-error) {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) :is(.status-inactive, .status-expired, .form-error) {
     border-color: rgba(255, 178, 196, .5);
     background: rgba(112, 34, 58, .5);
     color: #FFE3EA;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .time-filter-btn {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .time-filter-btn {
     border: 1px solid rgba(226, 212, 226, .3);
     background: rgba(255, 255, 255, .07);
     box-shadow: none;
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .time-filter-btn:hover {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .time-filter-btn:hover {
     border-color: var(--gold-border);
     background: rgba(200, 170, 130, .24);
 }
 
-:is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .time-filter-btn.is-selected {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .time-filter-btn.is-selected {
     border: 1.5px solid var(--gold-accent);
     background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(212, 175, 55, .2) 100%);
     box-shadow:

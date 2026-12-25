@@ -22,6 +22,10 @@ from db import (
 
 DEFAULT_ADMIN_EMAILS = ("ryanshowgan2003@gmail.com",)
 WORKOUT_DURATION_MINUTES = 60
+REGISTRATION_WINDOW_DAYS = 14
+REGULAR_MAX_PARTICIPANTS = 20
+WEEKLY_REGULAR_LIMIT = 3
+MONTHLY_FREE_SPECIAL_LIMIT = 2
 
 DAY_NAME_TO_SUNDAY_INDEX = {
     "Sunday": 0,
@@ -720,7 +724,7 @@ def admin_section_redirect(section_key):
 
 
 # Links in the avatar dropdown; each is still filtered by the button's allowed_roles.
-ACCOUNT_MENU_ITEMS = ("profile", "admin_console", "purchase", "change_password")
+ACCOUNT_MENU_ITEMS = ("profile", "my_schedule", "admin_console", "purchase", "change_password")
 
 PAGE_NAV_CONFIG = {
     "home": {
@@ -735,7 +739,7 @@ PAGE_NAV_CONFIG = {
             "active": "home",
         },
         "trainee_approved": {
-            "nav": ("home", "workouts", "profile", "purchase"),
+            "nav": ("home", "workouts", "my_schedule", "profile", "purchase"),
             "actions": ("logout",),
             "active": "home",
         },
@@ -757,7 +761,7 @@ PAGE_NAV_CONFIG = {
             "active": "workouts",
         },
         "trainee_approved": {
-            "nav": ("home", "workouts", "profile", "purchase"),
+            "nav": ("home", "workouts", "my_schedule", "profile", "purchase"),
             "actions": ("logout",),
             "active": "workouts",
         },
@@ -788,7 +792,7 @@ PAGE_NAV_CONFIG = {
             "active": "profile",
         },
         "trainee_approved": {
-            "nav": ("home", "workouts", "profile", "purchase"),
+            "nav": ("home", "workouts", "my_schedule", "profile", "purchase"),
             "actions": ("logout",),
             "active": "profile",
         },
@@ -817,7 +821,7 @@ PAGE_NAV_CONFIG = {
     },
     "purchase": {
         "trainee_approved": {
-            "nav": ("home", "workouts", "profile", "purchase"),
+            "nav": ("home", "workouts", "my_schedule", "profile", "purchase"),
             "actions": ("logout",),
             "active": "purchase",
         },
@@ -839,7 +843,7 @@ PAGE_NAV_CONFIG = {
             "active": None,
         },
         "trainee_approved": {
-            "nav": ("home", "workouts", "profile", "purchase"),
+            "nav": ("home", "workouts", "my_schedule", "profile", "purchase"),
             "actions": ("logout",),
             "active": None,
         },
@@ -856,9 +860,9 @@ PAGE_NAV_CONFIG = {
             "active": "workouts",
         },
         "trainee_approved": {
-            "nav": ("home", "workouts", "profile", "purchase"),
+            "nav": ("home", "workouts", "my_schedule", "profile", "purchase"),
             "actions": ("logout",),
-            "active": "workouts",
+            "active": "my_schedule",
         },
         "admin": {
             "nav": ("home", "workouts", "admin_schedule", "admin_console"),
@@ -932,6 +936,15 @@ def build_nav_button_catalog(page_id):
             "variant": "nav",
             "method": "get",
             "allowed_roles": all_roles,
+        },
+        "my_schedule": {
+            "id": "my_schedule",
+            "label": "My Schedule",
+            "href": url_for("trainee_schedule"),
+            "icon": "checklist",
+            "variant": "nav",
+            "method": "get",
+            "allowed_roles": {"trainee_approved"},
         },
         "profile": {
             "id": "profile",
@@ -2219,7 +2232,126 @@ def describe_workout_by_name(name, workout_type):
     )
 
 
-def get_workouts_page_data(connection, access_state):
+def parse_workout_start(workout_date, start_time):
+    return datetime.fromisoformat(f"{to_iso_date(workout_date)} {format_time_hhmmss(start_time)}")
+
+
+def get_week_start(workout_day):
+    """The studio week runs Sunday to Saturday."""
+    return workout_day - timedelta(days=get_sunday_based_weekday(workout_day))
+
+
+def get_trainee_booking_state(connection, trainee_id):
+    """Load a trainee's registrations and the quota counters derived from them.
+
+    Quotas follow the workout's date (not the booking date) and count only active registrations.
+    """
+    state = {"statuses": {}, "regular_by_week": {}, "free_special_by_month": {}}
+    for row in connection.execute(
+        """
+        SELECT r.workout_date, r.start_time, r.registration_status,
+               r.actual_amount_paid, w.workout_name
+        FROM Registration r
+        JOIN Workout w ON w.workout_date = r.workout_date AND w.start_time = r.start_time
+        WHERE r.trainee_id = ?
+        """,
+        (trainee_id,),
+    ).fetchall():
+        date_iso = to_iso_date(row["workout_date"])
+        key = (date_iso, format_time_hhmmss(row["start_time"]))
+        state["statuses"][key] = row["registration_status"]
+        if row["registration_status"] != "active":
+            continue
+        if row["workout_name"] is None:
+            week = get_week_start(date.fromisoformat(date_iso))
+            state["regular_by_week"][week] = state["regular_by_week"].get(week, 0) + 1
+        elif float(row["actual_amount_paid"]) == 0:
+            month = date_iso[:7]
+            state["free_special_by_month"][month] = state["free_special_by_month"].get(month, 0) + 1
+    return state
+
+
+def evaluate_booking(state, start_at, special_price, available_spots, now):
+    """Apply the studio's registration rules to one workout.
+
+    special_price is None for a regular workout. Returns the booking status, a short
+    label, an explanation when booking is refused, and the amount the trainee must pay.
+    """
+    def refused(status, label, message):
+        return {"status": status, "label": label, "message": message, "amount": 0.0}
+
+    existing = state["statuses"].get((start_at.date().isoformat(), start_at.strftime("%H:%M:%S")))
+    if existing == "active":
+        return refused("booked", "In your schedule", "This workout is already in your schedule.")
+    if existing == "cancelled":
+        return refused(
+            "cancelled",
+            "Cancelled by you",
+            "You cancelled this workout, so it cannot be booked again.",
+        )
+    if start_at <= now:
+        return refused("started", "Already started", "This workout has already started.")
+    if start_at > now + timedelta(days=REGISTRATION_WINDOW_DAYS):
+        opens_on = format_display_date(start_at - timedelta(days=REGISTRATION_WINDOW_DAYS))
+        return refused(
+            "not_open",
+            f"Opens {opens_on}",
+            f"Registration opens {REGISTRATION_WINDOW_DAYS} days before the workout, on {opens_on}.",
+        )
+    if available_spots <= 0:
+        return refused("full", "Fully booked", "This workout is fully booked.")
+
+    amount = 0.0
+    if special_price is None:
+        week = get_week_start(start_at.date())
+        if state["regular_by_week"].get(week, 0) >= WEEKLY_REGULAR_LIMIT:
+            return refused(
+                "week_limit",
+                "Weekly limit reached",
+                f"You already have {WEEKLY_REGULAR_LIMIT} regular workouts in that week (Sunday–Saturday).",
+            )
+    elif state["free_special_by_month"].get(start_at.strftime("%Y-%m"), 0) >= MONTHLY_FREE_SPECIAL_LIMIT:
+        amount = round(float(special_price), 2)
+    return {"status": "open", "label": "", "message": "", "amount": amount}
+
+
+def get_workout_for_booking(connection, workout_date, start_time):
+    return connection.execute(
+        """
+        SELECT w.workout_date, w.day_of_week, w.start_time, w.workout_name,
+               sw.registration_price, sw.max_participants,
+               t.first_name AS trainer_first_name, t.last_name AS trainer_last_name,
+               (
+                   SELECT COUNT(*)
+                   FROM Registration r
+                   WHERE r.workout_date = w.workout_date
+                     AND r.start_time = w.start_time
+                     AND r.registration_status = 'active'
+               ) AS active_registrations
+        FROM Workout w
+        JOIN Trainer t ON t.trainer_id = w.trainer_id
+        LEFT JOIN Special_Workout sw ON sw.workout_name = w.workout_name
+        WHERE w.workout_date = ? AND w.start_time = ?
+        """,
+        (workout_date, format_time_hhmmss(start_time)),
+    ).fetchone()
+
+
+def evaluate_workout_row(connection, trainee_id, workout, now):
+    is_regular = workout["workout_name"] is None
+    capacity = REGULAR_MAX_PARTICIPANTS if is_regular else int(workout["max_participants"])
+    return evaluate_booking(
+        get_trainee_booking_state(connection, trainee_id),
+        parse_workout_start(workout["workout_date"], workout["start_time"]),
+        None if is_regular else workout["registration_price"],
+        capacity - int(workout["active_registrations"]),
+        now,
+    )
+
+
+def get_workouts_page_data(connection, access_state, trainee_id=None):
+    now = datetime.now()
+    booking_state = get_trainee_booking_state(connection, trainee_id) if trainee_id else None
     today = date.today().isoformat()
     rows = connection.execute(
         """
@@ -2284,7 +2416,7 @@ def get_workouts_page_data(connection, access_state):
             difficulty = None
             difficulty_label = "All Levels"
             difficulty_display = "All Levels · Standard Pace"
-            max_participants = 20
+            max_participants = REGULAR_MAX_PARTICIPANTS
             price_display = "Included in membership"
 
         if group_key not in grouped:
@@ -2355,6 +2487,17 @@ def get_workouts_page_data(connection, access_state):
                 session_item["max_participants"] = max_participants
                 session_item["available_spots"] = available_spots
                 session_item["price_display"] = price_display
+                if booking_state is not None:
+                    booking = evaluate_booking(
+                        booking_state,
+                        parse_workout_start(workout_date_iso, start_hhmmss),
+                        row["special_training_price"] if is_special else None,
+                        available_spots,
+                        now,
+                    )
+                    booking["start_time"] = start_hhmmss
+                    booking["amount_display"] = format_shekel_price(booking["amount"])
+                    session_item["booking"] = booking
             group["sessions"].append(session_item)
 
     workout_types = sorted(
@@ -2386,7 +2529,9 @@ def workouts():
             membership = get_membership_summary(connection, user)
             access_state = 3 if membership["effective_status"] == "Active" else 2
 
-        workout_types = get_workouts_page_data(connection, access_state)
+        # Only trainees with an active membership can add workouts to a schedule.
+        trainee_id = user["id"] if membership and access_state == 3 else None
+        workout_types = get_workouts_page_data(connection, access_state, trainee_id)
 
     all_date_isos = sorted({
         dt["iso"]
@@ -2404,6 +2549,296 @@ def workouts():
         workout_date_min=workout_date_min,
         workout_date_max=workout_date_max,
     )
+
+
+def member_required(view):
+    """Allow only trainees whose membership is active right now."""
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        user = get_current_user()
+        if user is None:
+            return redirect(url_for("login"))
+        if user["role"] == "admin":
+            return redirect(url_for("trainee_profile", section="workout-assignments"))
+        with closing(get_connection(app.config["DATABASE"])) as connection:
+            membership = get_membership_summary(connection, user)
+        if membership["effective_status"] != "Active":
+            flash(f"An active membership is required to use your schedule. {membership['status_note']}", "error")
+            can_purchase = user["approved"] and user["health_declaration_signed"]
+            return redirect(url_for("trainee_purchase" if can_purchase else "trainee_profile"))
+        return view(*args, **kwargs)
+
+    return wrapped_view
+
+
+def build_week_calendar(connection, booked_items, regular_by_week, requested_week, now):
+    """Lay out one Sunday-Saturday week of active bookings for the calendar view."""
+    current_week = get_week_start(now.date())
+    booked_weeks = [get_week_start(item["start_at"].date()) for item in booked_items]
+    first_week = min([current_week, *booked_weeks])
+    window_end = (now + timedelta(days=REGISTRATION_WINDOW_DAYS)).date()
+    last_week = max([get_week_start(window_end), *booked_weeks])
+    try:
+        week_start = get_week_start(date.fromisoformat(requested_week))
+    except (ValueError, OverflowError):
+        week_start = current_week
+    week_start = min(max(week_start, first_week), last_week)
+
+    # The visible hours come from the studio's fixed weekly slots.
+    slot_minutes = [
+        time_to_minutes(row["start_time"])
+        for row in connection.execute("SELECT DISTINCT start_time FROM Fixed_Slot").fetchall()
+    ] or [8 * 60]
+    first_hour = min(slot_minutes) // 60
+    last_hour = math.ceil((max(slot_minutes) + WORKOUT_DURATION_MINUTES) / 60)
+
+    days = []
+    for offset in range(7):
+        day = week_start + timedelta(days=offset)
+        entries = [
+            {**item, "offset_hours": time_to_minutes(item["start_time"]) / 60 - first_hour}
+            for item in booked_items
+            if item["start_at"].date() == day
+        ]
+        days.append({
+            "name": day.strftime("%A"),
+            "date_display": day.strftime("%b %d"),
+            "is_today": day == now.date(),
+            "entries": entries,
+        })
+
+    next_item = next((item for item in booked_items if item["start_at"] > now), None)
+    return {
+        "label": f"{format_display_date(week_start)} – {format_display_date(week_start + timedelta(days=6))}",
+        "days": days,
+        "hours": [f"{hour:02d}:00" for hour in range(first_hour, last_hour)],
+        "duration_hours": WORKOUT_DURATION_MINUTES / 60,
+        "regular_count": regular_by_week.get(week_start, 0),
+        "is_empty": not any(day["entries"] for day in days),
+        "is_current": week_start == current_week,
+        "previous_week": (week_start - timedelta(days=7)).isoformat() if week_start > first_week else None,
+        "next_week": (week_start + timedelta(days=7)).isoformat() if week_start < last_week else None,
+        "next_booking": next_item,
+    }
+
+
+def get_schedule_page_data(connection, trainee_id, now, requested_week=""):
+    """Split a trainee's registrations into a calendar week, upcoming weeks and history."""
+    rows = connection.execute(
+        """
+        SELECT r.workout_date, r.start_time, r.registration_status, r.actual_amount_paid,
+               w.day_of_week, w.workout_name, sw.difficulty_level,
+               t.first_name AS trainer_first_name, t.last_name AS trainer_last_name
+        FROM Registration r
+        JOIN Workout w ON w.workout_date = r.workout_date AND w.start_time = r.start_time
+        JOIN Trainer t ON t.trainer_id = w.trainer_id
+        LEFT JOIN Special_Workout sw ON sw.workout_name = w.workout_name
+        WHERE r.trainee_id = ?
+        ORDER BY r.workout_date ASC, r.start_time ASC
+        """,
+        (trainee_id,),
+    ).fetchall()
+    state = get_trainee_booking_state(connection, trainee_id)
+
+    weeks = {}
+    history = []
+    booked_items = []
+    for row in rows:
+        start_at = parse_workout_start(row["workout_date"], row["start_time"])
+        is_special = row["workout_name"] is not None
+        is_cancelled = row["registration_status"] == "cancelled"
+        amount = float(row["actual_amount_paid"])
+        if amount > 0:
+            payment_display = f"{format_shekel_price(amount)} paid"
+        elif is_special:
+            payment_display = "Free monthly special"
+        else:
+            payment_display = "Included in membership"
+        item = {
+            "name": row["workout_name"] or "Regular Workout",
+            "is_special": is_special,
+            "start_at": start_at,
+            "is_upcoming": not is_cancelled and start_at > now,
+            "date_iso": start_at.date().isoformat(),
+            "date_display": f"{row['day_of_week']}, {format_display_date(start_at)}",
+            "start_time": format_time_hhmmss(row["start_time"]),
+            "time_range": f"{format_time_hhmm(row['start_time'])}–{compute_end_time_hhmm(row['start_time'])}",
+            "trainer_name": f"{row['trainer_first_name']} {row['trainer_last_name']}".strip(),
+            "difficulty_display": f"Level {row['difficulty_level']} / 5" if is_special else "All levels",
+            "payment_display": payment_display,
+            "is_paid": amount > 0,
+            "status_label": "Cancelled" if is_cancelled else "Completed",
+        }
+        if not is_cancelled:
+            booked_items.append(item)
+        if not item["is_upcoming"]:
+            history.append(item)
+            continue
+        week_start = get_week_start(start_at.date())
+        week = weeks.setdefault(week_start, {
+            "label": (
+                f"{format_display_date(week_start)} – "
+                f"{format_display_date(week_start + timedelta(days=6))}"
+            ),
+            "regular_count": state["regular_by_week"].get(week_start, 0),
+            "entries": [],
+        })
+        week["entries"].append(item)
+
+    # The registration window can reach into the next calendar month.
+    months = sorted({
+        moment.strftime("%Y-%m"): moment.strftime("%B")
+        for moment in (now, now + timedelta(days=REGISTRATION_WINDOW_DAYS))
+    }.items())
+    free_specials = [
+        {
+            "month": month_name,
+            "remaining": max(
+                0, MONTHLY_FREE_SPECIAL_LIMIT - state["free_special_by_month"].get(month_key, 0)
+            ),
+        }
+        for month_key, month_name in months
+    ]
+    return {
+        "calendar": build_week_calendar(
+            connection, booked_items, state["regular_by_week"], requested_week, now
+        ),
+        "weeks": list(weeks.values()),
+        "upcoming_count": sum(len(week["entries"]) for week in weeks.values()),
+        "history": history[::-1],
+        "free_specials": free_specials,
+    }
+
+
+@app.route("/trainee/schedule")
+@member_required
+def trainee_schedule():
+    user = get_current_user()
+    now = datetime.now()
+    pending_payment = None
+    with closing(get_connection(app.config["DATABASE"])) as connection:
+        # A paid special workout lands here first so the trainee can approve its price.
+        if request.args.get("pay_date"):
+            workout = get_workout_for_booking(
+                connection, request.args["pay_date"], request.args.get("pay_time", "")
+            )
+            if workout is not None:
+                booking = evaluate_workout_row(connection, user["id"], workout, now)
+                if booking["status"] == "open" and booking["amount"] > 0:
+                    pending_payment = {
+                        "name": workout["workout_name"],
+                        "date_iso": to_iso_date(workout["workout_date"]),
+                        "date_display": f"{workout['day_of_week']}, {format_display_date(workout['workout_date'])}",
+                        "start_time": format_time_hhmmss(workout["start_time"]),
+                        "time_range": (
+                            f"{format_time_hhmm(workout['start_time'])}–"
+                            f"{compute_end_time_hhmm(workout['start_time'])}"
+                        ),
+                        "trainer_name": f"{workout['trainer_first_name']} {workout['trainer_last_name']}".strip(),
+                        "amount": f"{booking['amount']:.2f}",
+                        "amount_display": format_shekel_price(booking["amount"]),
+                    }
+        schedule = get_schedule_page_data(
+            connection, user["id"], now, request.args.get("week", "")
+        )
+
+    return render_template(
+        "trainee/schedule.html",
+        schedule=schedule,
+        pending_payment=pending_payment,
+        weekly_limit=WEEKLY_REGULAR_LIMIT,
+        free_special_limit=MONTHLY_FREE_SPECIAL_LIMIT,
+    )
+
+
+@app.route("/trainee/schedule/add", methods=["POST"])
+@member_required
+def add_to_schedule():
+    user = get_current_user()
+    workout_date = request.form.get("workout_date", "").strip()
+    start_time = request.form.get("start_time", "").strip()
+    approved_amount = request.form.get("approved_amount", "").strip()
+    now = datetime.now()
+
+    with closing(get_connection(app.config["DATABASE"])) as connection:
+        # Lock before checking so two people cannot take the last spot together.
+        connection.execute("BEGIN IMMEDIATE")
+        workout = get_workout_for_booking(connection, workout_date, start_time)
+        if workout is None:
+            flash("That workout was not found.", "error")
+            return redirect(url_for("workouts"))
+
+        booking = evaluate_workout_row(connection, user["id"], workout, now)
+        if booking["status"] != "open":
+            flash(booking["message"], "error")
+            return redirect(url_for("workouts"))
+
+        # The approved amount must match the current price, in case it changed meanwhile.
+        if booking["amount"] > 0 and approved_amount != f"{booking['amount']:.2f}":
+            if approved_amount:
+                flash("The price of this workout has changed. Please review it again.", "error")
+            return redirect(url_for(
+                "trainee_schedule",
+                pay_date=to_iso_date(workout["workout_date"]),
+                pay_time=format_time_hhmmss(workout["start_time"]),
+            ))
+
+        connection.execute(
+            """
+            INSERT INTO Registration (
+                trainee_id, workout_date, start_time, registration_datetime,
+                registration_status, actual_amount_paid
+            ) VALUES (?, ?, ?, ?, 'active', ?)
+            """,
+            (
+                user["id"],
+                workout["workout_date"],
+                workout["start_time"],
+                now.strftime("%Y-%m-%d %H:%M:%S"),
+                booking["amount"],
+            ),
+        )
+        connection.commit()
+
+    flash(
+        f"{workout['workout_name'] or 'Regular Workout'} on {format_display_date(workout['workout_date'])} "
+        f"at {format_time_hhmm(workout['start_time'])} was added to your schedule.",
+        "success",
+    )
+    return redirect(url_for("trainee_schedule", week=to_iso_date(workout["workout_date"])))
+
+
+@app.route("/trainee/schedule/cancel", methods=["POST"])
+@member_required
+def cancel_scheduled_workout():
+    user = get_current_user()
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    workout_date = request.form.get("workout_date", "").strip()
+    # Cancelling keeps the row and the amount paid, because reports need both.
+    with closing(get_connection(app.config["DATABASE"])) as connection:
+        cancelled = connection.execute(
+            """
+            UPDATE Registration
+            SET registration_status = 'cancelled', cancellation_datetime = ?
+            WHERE trainee_id = ? AND workout_date = ? AND start_time = ?
+              AND registration_status = 'active'
+              AND workout_date || ' ' || start_time > ?
+            """,
+            (
+                now,
+                user["id"],
+                workout_date,
+                format_time_hhmmss(request.form.get("start_time", "").strip()),
+                now,
+            ),
+        ).rowcount
+        connection.commit()
+
+    if cancelled:
+        flash("The workout was removed from your schedule.", "success")
+    else:
+        flash("Only upcoming workouts in your schedule can be cancelled.", "error")
+    return redirect(url_for("trainee_schedule", week=workout_date))
 
 
 @app.route("/logout", methods=["POST"])

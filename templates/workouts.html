@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Workouts | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=43) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=47) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
 </head>
@@ -68,14 +68,28 @@
                     <span class="tier-pill tier-member">
                         {{ 'Administrator · Full Access' if is_admin else 'Active Membership · Full Access' }}
                     </span>
-                    {% if is_admin %}
-                        <div class="workouts-tier-actions">
+                    <div class="workouts-tier-actions">
+                        {% if is_admin %}
                             <a class="button button-secondary button-compact" href="{{ url_for('trainee_profile', section='workout-assignments') }}">Manage schedule</a>
-                        </div>
-                    {% endif %}
+                        {% else %}
+                            <a class="button button-secondary button-compact" href="{{ url_for('trainee_schedule') }}">My schedule</a>
+                        {% endif %}
+                    </div>
                 {% endif %}
             </div>
         </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack" aria-live="polite">
+                    {% for category, message in messages %}
+                        <p class="form-message {{ 'form-success' if category == 'success' else 'form-error' }}" role="{{ 'status' if category == 'success' else 'alert' }}">
+                            {{ message }}
+                        </p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
         {% if not workout_types %}
             <section class="profile-card workouts-empty" aria-label="No scheduled workouts">
@@ -404,6 +418,28 @@
                                                     </div>
                                                 {% endif %}
                                             </dl>
+
+                                            {% if session_item.booking %}
+                                                <div class="session-booking">
+                                                    {% if session_item.booking.status == 'open' %}
+                                                        <form method="post" action="{{ url_for('add_to_schedule') }}">
+                                                            <input type="hidden" name="workout_date" value="{{ session_item.date_iso }}">
+                                                            <input type="hidden" name="start_time" value="{{ session_item.booking.start_time }}">
+                                                            <button
+                                                                class="button button-primary button-compact"
+                                                                type="submit"
+                                                                aria-label="Add {{ wtype.name }}, {{ session_item.date_display }} at {{ session_item.start_time }}, to my schedule"
+                                                            >
+                                                                Add to my schedule{% if session_item.booking.amount %} · {{ session_item.booking.amount_display }}{% endif %}
+                                                            </button>
+                                                        </form>
+                                                    {% elif session_item.booking.status == 'booked' %}
+                                                        <a class="button button-secondary button-compact" href="{{ url_for('trainee_schedule') }}">✓ {{ session_item.booking.label }}</a>
+                                                    {% else %}
+                                                        <span class="session-booking-note" title="{{ session_item.booking.message }}">{{ session_item.booking.label }}</span>
+                                                    {% endif %}
+                                                </div>
+                                            {% endif %}
                                         </div>
                                     {% endfor %}
                                 </div>

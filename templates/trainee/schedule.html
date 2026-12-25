@@ -4,13 +4,319 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
-    <title>Schedule | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=43) }}">
+    <title>My Schedule | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=47) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
 </head>
-<body>
+<body class="schedule-page">
     {% set nav = get_page_navigation('trainee_schedule') %}
     {% include 'partials/navbar.html' %}
+
+    {% macro workout_details(item) -%}
+        <dl class="admin-meta-grid">
+            <div>
+                <dt>Date</dt>
+                <dd>{{ item.date_display }}</dd>
+            </div>
+            <div>
+                <dt>Time</dt>
+                <dd>{{ item.time_range }}</dd>
+            </div>
+            <div>
+                <dt>Trainer</dt>
+                <dd dir="auto">{{ item.trainer_name }}</dd>
+            </div>
+            {{ caller() }}
+        </dl>
+    {%- endmacro %}
+
+    {% macro booking_details(item) -%}
+        {% call workout_details(item) %}
+            <div>
+                <dt>Difficulty</dt>
+                <dd>{{ item.difficulty_display }}</dd>
+            </div>
+            <div>
+                <dt>Payment</dt>
+                <dd>{{ item.payment_display }}</dd>
+            </div>
+        {% endcall %}
+    {%- endmacro %}
+
+    {% macro cancel_form(item) -%}
+        <form
+            method="post"
+            action="{{ url_for('cancel_scheduled_workout') }}"
+            onsubmit="return confirm('Cancel this workout? You will not be able to book it again.{{ ' Your payment is not refunded.' if item.is_paid else '' }}')"
+        >
+            <input type="hidden" name="workout_date" value="{{ item.date_iso }}">
+            <input type="hidden" name="start_time" value="{{ item.start_time }}">
+            <button class="button button-danger button-compact" type="submit" aria-label="Cancel {{ item.name }}, {{ item.date_display }}">Cancel workout</button>
+        </form>
+    {%- endmacro %}
+
+    <main class="purchase-main">
+        <section class="schedule-bar" aria-labelledby="schedule-heading">
+            <div class="workouts-hero-copy">
+                <h1 class="profile-title" id="schedule-heading">My <span>Schedule</span></h1>
+            </div>
+            <div class="workouts-tier-panel">
+                {% for month in schedule.free_specials %}
+                    <span class="readonly-pill">{{ month.month }}: {{ month.remaining }} of {{ free_special_limit }} free specials left</span>
+                {% endfor %}
+                <div class="schedule-view-switch" role="group" aria-label="Schedule view">
+                    <button class="filter-pill is-selected" type="button" data-schedule-view="calendar" aria-pressed="true">Calendar</button>
+                    <button class="filter-pill" type="button" data-schedule-view="list" aria-pressed="false">List</button>
+                </div>
+                <a class="button button-primary button-compact" href="{{ url_for('workouts') }}">Add a workout</a>
+            </div>
+        </section>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack" aria-live="polite">
+                    {% for category, message in messages %}
+                        <p class="form-message {{ 'form-success' if category == 'success' else 'form-error' }}" role="{{ 'status' if category == 'success' else 'alert' }}">
+                            {{ message }}
+                        </p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="schedule-stack">
+            {% if pending_payment %}
+                <section class="profile-card" aria-labelledby="payment-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Payment approval</p>
+                            <h2 id="payment-heading">{{ pending_payment.name }} costs {{ pending_payment.amount_display }}</h2>
+                        </div>
+                    </div>
+                    <p class="helper-note">
+                        You have used your {{ free_special_limit }} free special workouts for that month. The payment is not refunded if you cancel.
+                    </p>
+                    <div class="admin-item">
+                        <div class="admin-item-main">
+                            {% call workout_details(pending_payment) %}{% endcall %}
+                        </div>
+                        <div class="admin-item-actions">
+                            <form method="post" action="{{ url_for('add_to_schedule') }}">
+                                <input type="hidden" name="workout_date" value="{{ pending_payment.date_iso }}">
+                                <input type="hidden" name="start_time" value="{{ pending_payment.start_time }}">
+                                <input type="hidden" name="approved_amount" value="{{ pending_payment.amount }}">
+                                <button class="button button-primary button-compact" type="submit">Approve {{ pending_payment.amount_display }} and add</button>
+                            </form>
+                            <a class="button button-secondary button-compact" href="{{ url_for('workouts') }}">Not now</a>
+                        </div>
+                    </div>
+                </section>
+            {% endif %}
+
+            {% set calendar = schedule.calendar %}
+            <section class="profile-card" id="schedule-calendar" aria-labelledby="calendar-heading">
+                <div class="profile-card-header">
+                    <h2 id="calendar-heading">{{ calendar.label }}</h2>
+                    <p class="helper-note calendar-note">
+                        {% if calendar.is_empty %}
+                            Nothing booked this week.
+                            {% if calendar.next_booking %}
+                                <a href="{{ url_for('trainee_schedule', week=calendar.next_booking.date_iso) }}">Go to your next workout, {{ calendar.next_booking.date_display }}</a>
+                            {% endif %}
+                        {% else %}
+                            {{ calendar.regular_count }} of {{ weekly_limit }} regular workouts · Select one for details
+                        {% endif %}
+                    </p>
+                    <nav class="calendar-nav" aria-label="Choose week">
+                        {% if calendar.previous_week %}
+                            <a class="button button-secondary button-compact" href="{{ url_for('trainee_schedule', week=calendar.previous_week) }}">Previous</a>
+                        {% endif %}
+                        {% if not calendar.is_current %}
+                            <a class="button button-secondary button-compact" href="{{ url_for('trainee_schedule') }}">This week</a>
+                        {% endif %}
+                        {% if calendar.next_week %}
+                            <a class="button button-secondary button-compact" href="{{ url_for('trainee_schedule', week=calendar.next_week) }}">Next</a>
+                        {% endif %}
+                    </nav>
+                </div>
+                <div class="calendar-scroll" tabindex="0" role="region" aria-label="Week of {{ calendar.label }}">
+                    <div class="calendar-grid" style="--hours: {{ calendar.hours|length }}; --duration: {{ calendar.duration_hours }};">
+                        <div class="calendar-hours" aria-hidden="true">
+                            {% for hour in calendar.hours %}
+                                <span>{{ hour }}</span>
+                            {% endfor %}
+                        </div>
+                        {% for day in calendar.days %}
+                            <div class="calendar-day{{ ' is-today' if day.is_today else '' }}">
+                                <h3{% if day.is_today %} aria-current="date"{% endif %}>
+                                    <span>{{ day.name[:3] }}</span>
+                                    {{ day.date_display }}
+                                </h3>
+                                <div class="calendar-day-slots">
+                                    {% for item in day.entries %}
+                                        <button
+                                            class="calendar-event{{ ' is-special' if item.is_special else '' }}{{ '' if item.is_upcoming else ' is-past' }}"
+                                            type="button"
+                                            style="--start: {{ item.offset_hours }};"
+                                            data-dialog="booking-{{ item.date_iso }}-{{ item.start_time|replace(':', '') }}"
+                                            aria-haspopup="dialog"
+                                            aria-label="{{ item.name }}, {{ item.date_display }}, {{ item.time_range }}"
+                                        >
+                                            <span class="calendar-event-text">
+                                                <strong>{{ item.name }}</strong>
+                                                <span>{{ item.start_time[:5] }}<span class="calendar-event-end">–{{ item.time_range[-5:] }}</span></span>
+                                            </span>
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% for day in calendar.days %}
+                    {% for item in day.entries %}
+                        {% set dialog_id = 'booking-' ~ item.date_iso ~ '-' ~ item.start_time|replace(':', '') %}
+                        <dialog class="profile-card schedule-dialog" id="{{ dialog_id }}" aria-labelledby="{{ dialog_id }}-title">
+                            <div class="profile-card-header">
+                                <h2 id="{{ dialog_id }}-title">{{ item.name }}</h2>
+                                <span class="workout-kind-pill {{ 'kind-special' if item.is_special else 'kind-regular' }}">{{ 'Special' if item.is_special else 'Regular' }}</span>
+                            </div>
+                            {{ booking_details(item) }}
+                            <div class="admin-item-actions">
+                                <form method="dialog">
+                                    <button class="button button-secondary button-compact" type="submit">Close</button>
+                                </form>
+                                {% if item.is_upcoming %}
+                                    {{ cancel_form(item) }}
+                                {% endif %}
+                            </div>
+                        </dialog>
+                    {% endfor %}
+                {% endfor %}
+            </section>
+
+            <div class="schedule-stack" id="schedule-list" hidden>
+                <section class="profile-card" aria-labelledby="upcoming-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Coming up</p>
+                            <h2 id="upcoming-heading">Upcoming Workouts</h2>
+                        </div>
+                        <span class="readonly-pill">{{ schedule.upcoming_count }} booked</span>
+                    </div>
+                    {% for week in schedule.weeks %}
+                        <div class="schedule-week">
+                            <div class="schedule-week-header">
+                                <h3>{{ week.label }}</h3>
+                                <span>{{ week.regular_count }} of {{ weekly_limit }} regular workouts</span>
+                            </div>
+                            <div class="admin-list">
+                                {% for item in week.entries %}
+                                    <article class="admin-item">
+                                        <div class="admin-item-main">
+                                            <div class="admin-item-title-row">
+                                                <h4>{{ item.name }}</h4>
+                                                <span class="workout-kind-pill {{ 'kind-special' if item.is_special else 'kind-regular' }}">{{ 'Special' if item.is_special else 'Regular' }}</span>
+                                            </div>
+                                            {{ booking_details(item) }}
+                                        </div>
+                                        <div class="admin-item-actions">
+                                            {{ cancel_form(item) }}
+                                        </div>
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="helper-note">Your schedule is empty. Choose “Add a workout” to pick your first one.</p>
+                    {% endfor %}
+                </section>
+
+                {% if schedule.history %}
+                    <section class="profile-card" aria-labelledby="history-heading">
+                        <div class="profile-card-header">
+                            <div>
+                                <p class="card-kicker">Your records</p>
+                                <h2 id="history-heading">Past &amp; Cancelled</h2>
+                            </div>
+                            <span class="readonly-pill">{{ schedule.history|length }} on file</span>
+                        </div>
+                        <div class="admin-list">
+                            {% for item in schedule.history %}
+                                <article class="admin-item">
+                                    <div class="admin-item-main">
+                                        <div class="admin-item-title-row">
+                                            <h3>{{ item.name }}</h3>
+                                            <span class="readonly-pill">{{ item.status_label }}</span>
+                                        </div>
+                                        {% call workout_details(item) %}
+                                            <div>
+                                                <dt>Payment</dt>
+                                                <dd>{{ item.payment_display }}</dd>
+                                            </div>
+                                        {% endcall %}
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Calendar is the default; a switch to the list is remembered for this visit only.
+        const VIEW_KEY = "fittau-schedule-view";
+        const viewPanels = {
+            calendar: document.getElementById("schedule-calendar"),
+            list: document.getElementById("schedule-list"),
+        };
+        const viewButtons = document.querySelectorAll("[data-schedule-view]");
+
+        function showView(view) {
+            Object.entries(viewPanels).forEach(([name, panel]) => { panel.hidden = name !== view; });
+            viewButtons.forEach((button) => {
+                const isSelected = button.dataset.scheduleView === view;
+                button.classList.toggle("is-selected", isSelected);
+                button.setAttribute("aria-pressed", String(isSelected));
+            });
+        }
+
+        try {
+            if (sessionStorage.getItem(VIEW_KEY) === "list") {
+                showView("list");
+            }
+        } catch {
+            // Storage is blocked: the calendar stays the starting view.
+        }
+
+        viewButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                showView(button.dataset.scheduleView);
+                try {
+                    sessionStorage.setItem(VIEW_KEY, button.dataset.scheduleView);
+                } catch {
+                    // Storage is blocked: the switch still works on this page.
+                }
+            });
+        });
+
+        document.querySelectorAll("[data-dialog]").forEach((button) => {
+            const dialog = document.getElementById(button.dataset.dialog);
+            button.addEventListener("click", () => dialog.showModal());
+            dialog.addEventListener("click", (event) => {
+                // Only a click on the dimmed area outside the box closes it.
+                const box = dialog.getBoundingClientRect();
+                const isInside = event.clientX >= box.left && event.clientX <= box.right
+                    && event.clientY >= box.top && event.clientY <= box.bottom;
+                if (event.target === dialog && !isInside) {
+                    dialog.close();
+                }
+            });
+        });
+    </script>
 </body>
 </html>
