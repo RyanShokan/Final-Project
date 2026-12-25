@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Log in | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=34) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=38) }}">
     <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
 </head>
-<body>
+<body class="scene-stable">
     {% set nav = get_page_navigation('login') %}
     {% include 'partials/navbar.html' %}
 

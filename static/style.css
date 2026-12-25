@@ -676,6 +676,95 @@ h1 span {
     line-height: 1.7;
 }
 
+/* Full-window scenes behind the login and sign-up forms. The layer is fixed so the
+   picture keeps its size while a long form scrolls over it. */
+.scene-stable,
+.scene-meadow {
+    isolation: isolate;
+}
+
+.scene-stable::before,
+.scene-meadow::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: center / cover no-repeat;
+    pointer-events: none;
+}
+
+.scene-stable::before {
+    background-image: url("images/1-stable.png");
+}
+
+.scene-meadow::before {
+    background-image: url("images/2-meadow.png");
+}
+
+/* Homepage scene. It hangs from the logo's box, with the picture's glow (67.2%, 47.2%)
+   pinned to the logo's center, so the two stay aligned at every size. */
+.scene-home {
+    isolation: isolate;
+    background: linear-gradient(180deg, #ECE0F3 0%, #E7DAF0 100%);
+}
+
+.scene-home main {
+    overflow-x: clip;
+}
+
+.scene-home .hero-art::before {
+    --fade-sides: linear-gradient(#000, #000);
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: -1;
+    /* Just wide enough to reach both window edges from the logo's position. */
+    width: min(max(152.5vw - 990px, 74.5vw + 488px), 1950px);
+    aspect-ratio: 16 / 9;
+    background: url("images/home-without-logo.png") center / 100% 100% no-repeat;
+    -webkit-mask: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%), var(--fade-sides);
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%), var(--fade-sides);
+    mask-composite: intersect;
+    transform: translate(-67.2%, -47.2%);
+    pointer-events: none;
+}
+
+/* Narrower windows: fade out the far-left horse, which would sit behind the text. */
+@media (max-width: 1859px) {
+    .scene-home .hero-art::before {
+        --fade-sides: linear-gradient(90deg, transparent 13.5%, #000 24%);
+    }
+}
+
+/* The text column reaches further into the scene as the window narrows. */
+@media (max-width: 1300px) {
+    .scene-home .hero-art::before {
+        --fade-sides: linear-gradient(90deg, transparent 38%, #000 44%);
+    }
+}
+
+@media (max-width: 1200px) {
+    .scene-home .hero-art::before {
+        --fade-sides: linear-gradient(90deg, transparent 43%, #000 53%);
+    }
+}
+
+/* Very wide windows: the scene stops growing, so soften its edges. */
+@media (min-width: 1940px) {
+    .scene-home .hero-art::before {
+        --fade-sides: linear-gradient(90deg, transparent 0%, #000 6%, #000 92%, transparent 100%);
+    }
+}
+
+@media (max-width: 760px) {
+    .scene-home .hero-art::before {
+        --fade-sides: linear-gradient(#000, #000);
+        width: max(153vw, 1150px);
+    }
+}
+
 .auth-main {
     width: min(100% - 40px, 560px);
     margin: clamp(42px, 8vh, 88px) auto 72px;
