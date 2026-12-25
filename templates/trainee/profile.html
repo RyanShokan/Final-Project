@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>{{ (active_section_meta.short_label ~ ' · Admin Console | Fittau') if (is_admin and active_section_meta) else ('Admin Console | Fittau' if is_admin else 'Profile | Fittau') }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=24) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=43) }}">
+    <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
 </head>
 <body>

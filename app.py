@@ -719,6 +719,9 @@ def admin_section_redirect(section_key):
     return redirect(url_for("trainee_profile") + f"#{section_key}")
 
 
+# Links in the avatar dropdown; each is still filtered by the button's allowed_roles.
+ACCOUNT_MENU_ITEMS = ("profile", "admin_console", "purchase", "change_password")
+
 PAGE_NAV_CONFIG = {
     "home": {
         "guest": {
@@ -1107,6 +1110,7 @@ def get_page_navigation(
         "brand_href": url_for("home"),
         "nav_items": resolve_items(selected_nav_ids),
         "action_items": resolve_items(selected_action_ids),
+        "account_items": resolve_items(ACCOUNT_MENU_ITEMS),
         "show_role_badge": user_role == "admin",
         "role_label": "Admin" if user_role == "admin" else None,
     }
