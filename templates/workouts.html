@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Workouts | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=50) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=52) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
 </head>
@@ -109,7 +109,7 @@
             <section class="workout-guest-grid" aria-label="Available workout types">
                 {% for wtype in workout_types %}
                     <article
-                        class="workout-guest-card{{ ' workout-guest-card-featured' if wtype.workout_type == 'regular' else ' workout-guest-card-special' }}"
+                        class="workout-guest-card{{ ' workout-guest-card-featured' if wtype.workout_type == 'regular' else ' workout-guest-card-special' }}{{ ' has-cutout' if wtype.image_is_cutout else '' }}"
                         style="--card-index: {{ loop.index0 }};"
                     >
                         {% if wtype.image_url %}
@@ -304,7 +304,7 @@
             <section class="workout-accordion-list" aria-label="Workout types and sessions">
                 {% for wtype in workout_types %}
                     <article
-                        class="workout-accordion{{ ' workout-accordion-special' if wtype.image_url else '' }}"
+                        class="workout-accordion{{ ' workout-accordion-special' if wtype.image_url else '' }}{{ ' has-cutout' if wtype.image_is_cutout else '' }}"
                         data-category="{{ wtype.workout_type }}"
                         data-name="{{ wtype.name|lower }}"
                         data-dates="{{ wtype.dates_iso_csv }}"

@@ -1278,7 +1278,17 @@ h1.auth-title {
     line-height: 1.45;
 }
 
+/* Saddle switch: the saddle rides from "No" (grey) to "Yes" (brown leather). */
 .toggle-control {
+    --toggle-label: #6b4d80;
+    --toggle-label-active: #2d1445;
+    --toggle-label-glow: rgba(255, 246, 250, .95);
+    --toggle-saddle-glow: rgba(255, 255, 255, .9);
+    --toggle-saddle-glow-on: rgba(240, 130, 180, .6);
+    --toggle-track: linear-gradient(180deg, #cbbada, #d8c9e5);
+    --toggle-track-border: #a893bd;
+    --toggle-track-on: linear-gradient(90deg, #2d1445 0%, #4a2a63 60%, #b874ae 100%);
+    --toggle-saddle-off: grayscale(.88) brightness(1.2);
     position: relative;
     display: inline-flex;
     flex: 0 0 auto;
@@ -1296,36 +1306,90 @@ h1.auth-title {
     clip-path: inset(50%);
 }
 
+.toggle-option {
+    margin-bottom: 6px;
+    padding: 6px 8px;
+    color: var(--toggle-label);
+    font-size: .85rem;
+    font-weight: 700;
+    line-height: 1.2;
+    transition: color .25s ease;
+}
+
+.toggle-control input:not(:checked) ~ .toggle-option-no,
+.toggle-control input:checked ~ .toggle-option-yes {
+    background: radial-gradient(closest-side, var(--toggle-label-glow), transparent);
+    color: var(--toggle-label-active);
+}
+
 .toggle-track {
-    display: flex;
-    width: 50px;
-    height: 29px;
-    align-items: center;
-    padding: 3px;
+    position: relative;
+    flex: 0 0 auto;
+    width: 84px;
+    height: 26px;
+    margin: 12px 4px 18px;
+    border: 1px solid var(--toggle-track-border);
     border-radius: 999px;
-    background: #c8b7d1;
-    transition: background-color .2s ease;
+    background: var(--toggle-track);
+}
+
+/* Fades in over the track, because gradients cannot be transitioned. */
+.toggle-track::before {
+    position: absolute;
+    inset: -1px;
+    border: 1px solid var(--gold-accent);
+    border-radius: inherit;
+    background: var(--toggle-track-on);
+    content: "";
+    opacity: 0;
+    transition: opacity .3s ease;
 }
 
 .toggle-thumb {
-    width: 23px;
-    height: 23px;
-    border-radius: 50%;
-    background: white;
-    box-shadow: 0 1px 4px rgba(67, 39, 71, .18);
-    transition: transform .2s ease;
+    position: absolute;
+    top: -10px;
+    left: -4px;
+    width: 42px;
+    height: 50px;
+    transition: transform .3s ease;
 }
 
-.toggle-control input:checked + .toggle-track {
-    background: var(--purple);
+.toggle-thumb::before,
+.toggle-thumb::after {
+    position: absolute;
+    content: "";
 }
 
-.toggle-control input:checked + .toggle-track .toggle-thumb {
-    transform: translateX(21px);
+.toggle-thumb::before {
+    inset: -5px -8px 0;
+    background: radial-gradient(closest-side, var(--toggle-saddle-glow) 35%, transparent);
 }
 
-.toggle-control input:focus-visible + .toggle-track {
-    outline: 3px solid rgba(118, 87, 125, .28);
+.toggle-thumb::after {
+    inset: 0;
+    background: url("images/saddle.webp") center / contain no-repeat;
+    filter: var(--toggle-saddle-off);
+    transition: filter .3s ease;
+}
+
+.toggle-control input:checked ~ .toggle-track::before {
+    opacity: 1;
+}
+
+.toggle-control input:checked ~ .toggle-track .toggle-thumb {
+    transform: translateX(48px);
+}
+
+.toggle-control input:checked ~ .toggle-track .toggle-thumb::before {
+    background: radial-gradient(closest-side, var(--toggle-saddle-glow-on) 35%, transparent);
+}
+
+.toggle-control input:checked ~ .toggle-track .toggle-thumb::after {
+    filter: none;
+}
+
+.toggle-control input:focus-visible ~ .toggle-track {
+    outline: 3px solid rgba(118, 87, 125, .45);
     outline-offset: 3px;
 }
 
@@ -1606,6 +1670,13 @@ h1.profile-title {
     border: 1px solid rgba(118, 87, 125, .2);
     border-radius: 16px;
     background: rgba(255, 255, 255, .56);
+}
+
+@media (max-width: 480px) {
+    .profile-declaration-toggle {
+        flex-direction: column;
+        gap: 8px;
+    }
 }
 
 .signed-confirmation {
@@ -4043,15 +4114,19 @@ h1.profile-title {
     background: rgba(255, 255, 255, .12);
 }
 
-:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-track {
-    background: rgba(255, 255, 255, .28);
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control {
+    --toggle-label: #c9b3dd;
+    --toggle-label-active: #ffffff;
+    --toggle-label-glow: rgba(226, 150, 205, .6);
+    --toggle-saddle-glow: rgba(190, 160, 220, .5);
+    --toggle-saddle-glow-on: rgba(245, 175, 215, .65);
+    --toggle-track: rgba(60, 38, 88, .6);
+    --toggle-track-border: rgba(201, 179, 221, .55);
+    --toggle-track-on: linear-gradient(90deg, #8458a0 0%, #a66fb5 60%, #e3a3d3 100%);
+    --toggle-saddle-off: grayscale(.8) brightness(1.3);
 }
 
-:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control input:checked + .toggle-track {
-    background: var(--gold-accent);
-}
-
-:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control input:focus-visible + .toggle-track {
+:where(.dark-mode) :is(.auth-panel, .profile-card, .membership-plan-card, .workout-filter-panel) .toggle-control input:focus-visible ~ .toggle-track {
     outline-color: rgba(240, 223, 180, .6);
 }
 
@@ -4767,4 +4842,119 @@ h1.profile-title {
         animation: none;
     }
 
+}
+
+/* Cards with a cutout picture (Advanced Jumping): sharp, on the right, with a soft glow behind it. */
+.has-cutout {
+    --cutout-glow: rgba(255, 255, 255, .95);
+    --cutout-right: 180px;
+    --cutout-width: 240px;
+}
+
+.dark-mode .has-cutout {
+    --cutout-glow: rgba(178, 146, 204, .75);
+}
+
+/* Light cards are see-through, so cover the page artwork behind the picture. */
+html:not(.dark-mode) .has-cutout .workout-card-media {
+    background: linear-gradient(98deg, #f0e9f7 0%, #ebe1f4 60%, #e6daf0 100%);
+}
+
+.has-cutout .workout-card-media::before {
+    position: absolute;
+    top: -10%;
+    right: calc(var(--cutout-right) - 40px);
+    width: calc(var(--cutout-width) + 80px);
+    height: 120%;
+    background: radial-gradient(closest-side, var(--cutout-glow), transparent);
+    content: "";
+}
+
+.has-cutout .workout-card-scrim {
+    display: none;
+}
+
+.has-cutout .workout-card-media .workout-card-bg-img {
+    position: absolute;
+    top: 4%;
+    right: var(--cutout-right);
+    width: var(--cutout-width);
+    height: 92%;
+    object-fit: contain;
+    opacity: 1;
+    filter: none;
+}
+
+.workout-accordion.has-cutout .workout-trigger-main {
+    padding-right: 250px;
+}
+
+.dark-mode .scene-workouts .has-cutout .workout-type-sentence {
+    padding-right: 0;
+}
+
+/* The guest cards are small: the picture sits in the lower right corner, clear of the title. */
+.workout-guest-card.has-cutout {
+    --cutout-right: 12px;
+    --cutout-width: 150px;
+}
+
+/* The dates wrap before they reach the picture, and the divider line stays above it.
+   contain keeps the block from squeezing the title's grid column in dark mode. */
+.workout-guest-card.has-cutout .workout-dates-block {
+    min-height: 116px;
+    contain: inline-size;
+}
+
+.workout-guest-card.has-cutout .workout-dates-block > * {
+    margin-right: 142px;
+}
+
+.workout-guest-card.has-cutout .dates-toggle-btn {
+    padding-inline: 10px;
+    white-space: nowrap;
+}
+
+.workout-guest-card.has-cutout .workout-card-media::before {
+    top: auto;
+    bottom: -30px;
+    height: 220px;
+}
+
+.workout-guest-card.has-cutout .workout-card-media .workout-card-bg-img {
+    top: auto;
+    bottom: 10px;
+    height: 122px;
+}
+
+@media (max-width: 760px) {
+    .workout-accordion.has-cutout {
+        --cutout-right: 12px;
+        --cutout-width: 150px;
+    }
+
+    .workout-accordion.has-cutout .workout-card-media::before {
+        top: auto;
+        bottom: -30px;
+        height: 200px;
+    }
+
+    .workout-accordion.has-cutout .workout-card-media .workout-card-bg-img {
+        top: auto;
+        bottom: 8px;
+        height: 122px;
+    }
+
+    .workout-accordion.has-cutout .workout-trigger-main {
+        padding-right: 0;
+    }
+
+    /* Room below the text for the picture, beside the "Show sessions" label. */
+    .workout-accordion.has-cutout .workout-accordion-trigger {
+        padding-bottom: 28px;
+    }
+
+    .workout-accordion.has-cutout .workout-toggle-indicator {
+        margin-top: 66px;
+    }
 }

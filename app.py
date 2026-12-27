@@ -2178,7 +2178,11 @@ WORKOUT_DESCRIPTION_PATTERNS = (
 )
 
 
+# A see-through picture shown sharp beside the card text, instead of a faded full-card drawing.
+CUTOUT_WORKOUT_IMAGE = "images/2-fence-turned.webp"
+
 SPECIAL_WORKOUT_IMAGES = (
+    (("advanced jump",), CUTOUT_WORKOUT_IMAGE),
     (("advanced",), "images/workouts/cavaletti_polework.svg"),
     (("dressage",), "images/workouts/dressage_precision.svg"),
     (("jump", "hurdle", "obstacle", "fence"), "images/workouts/show_jumping_fundamentals.svg"),
@@ -2433,6 +2437,7 @@ def get_workouts_page_data(connection, access_state, trainee_id=None):
                 "name": type_name,
                 "workout_type": category,
                 "image_url": image_url,
+                "image_is_cutout": bool(image_url) and image_url.endswith(CUTOUT_WORKOUT_IMAGE),
                 "dates": [],
                 "_seen_dates": set(),
                 "session_count": 0,
