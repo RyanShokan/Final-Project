@@ -5,15 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Sign up | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=47) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=50) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
+    <script src="{{ url_for('static', filename='birthdate-picker.js', v=1) }}" defer></script>
 </head>
 <body class="scene-meadow">
     {% set nav = get_page_navigation('register') %}
     {% include 'partials/navbar.html' %}
 
-    <main class="auth-main">
+    <main class="auth-main register-main">
         <section class="auth-panel" aria-labelledby="register-heading">
             <p class="eyebrow">Join the Fittau community</p>
             <h1 class="auth-title" id="register-heading">Create an account</h1>
@@ -24,57 +25,6 @@
             <p id="register-message" class="form-message" role="status" aria-live="polite" hidden></p>
 
             <form class="auth-form" method="post" action="{{ url_for('register') }}">
-                <div class="form-field">
-                    <label for="id-number">ID number</label>
-                    <input
-                        id="id-number"
-                        name="id_number"
-                        type="text"
-                        inputmode="numeric"
-                        autocomplete="off"
-                        maxlength="9"
-                        required
-                    >
-                </div>
-                <div class="form-field">
-                    <label for="email">Email</label>
-                    <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        placeholder="Email"
-                        autocomplete="email"
-                        required
-                    >
-                </div>
-                <div class="form-field">
-                    <label for="password">Password</label>
-                    <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        autocomplete="new-password"
-                        minlength="8"
-                        required
-                    >
-                    <span class="field-hint">Use at least 8 characters.</span>
-                </div>
-                <div class="form-field">
-                    <label for="phone-number">Phone number</label>
-                    <input
-                        id="phone-number"
-                        name="phone_number"
-                        type="tel"
-                        placeholder="e.g. 050-1234567"
-                        autocomplete="tel"
-                        maxlength="20"
-                        required
-                    >
-                </div>
-                <div class="form-field">
-                    <label for="birthdate">Birthdate</label>
-                    <input id="birthdate" name="birthdate" type="date" autocomplete="bday" required>
-                </div>
                 <div class="form-field">
                     <label for="first-name">First name</label>
                     <input
@@ -96,6 +46,57 @@
                         maxlength="50"
                         required
                     >
+                </div>
+                <div class="form-field">
+                    <label for="id-number">ID number</label>
+                    <input
+                        id="id-number"
+                        name="id_number"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        maxlength="9"
+                        required
+                    >
+                </div>
+                <div class="form-field">
+                    <label for="birthdate">Birthdate</label>
+                    <input id="birthdate" name="birthdate" type="date" autocomplete="bday" required>
+                </div>
+                <div class="form-field">
+                    <label for="email">Email</label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="Email"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+                <div class="form-field">
+                    <label for="phone-number">Phone number</label>
+                    <input
+                        id="phone-number"
+                        name="phone_number"
+                        type="tel"
+                        placeholder="e.g. 050-1234567"
+                        autocomplete="tel"
+                        maxlength="20"
+                        required
+                    >
+                </div>
+                <div class="form-field">
+                    <label for="password">Password</label>
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+                    <span class="field-hint">Use at least 8 characters.</span>
                 </div>
 
                 <div class="address-fields">
