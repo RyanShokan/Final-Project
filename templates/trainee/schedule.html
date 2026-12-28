@@ -7,7 +7,7 @@
     <title>My Schedule | Fittau</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=55) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
-    <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
+    <script src="{{ url_for('static', filename='page-transition.js', v=6) }}" defer></script>
 </head>
 <body class="schedule-page">
     {% set nav = get_page_navigation('trainee_schedule') %}
@@ -48,7 +48,9 @@
         <form
             method="post"
             action="{{ url_for('cancel_scheduled_workout') }}"
-            onsubmit="return confirm('Cancel this workout? You will not be able to book it again.{{ ' Your payment is not refunded.' if item.is_paid else '' }}')"
+            data-cancel-form
+            data-workout="{{ item.name }}, {{ item.date_display }}, {{ item.time_range }}"
+            {% if item.is_paid %}data-paid{% endif %}
         >
             <input type="hidden" name="workout_date" value="{{ item.date_iso }}">
             <input type="hidden" name="start_time" value="{{ item.start_time }}">
@@ -265,6 +267,21 @@
                 {% endif %}
             </div>
         </div>
+
+        <dialog class="profile-card schedule-dialog" id="cancel-dialog" role="alertdialog" aria-labelledby="cancel-dialog-title" aria-describedby="cancel-dialog-workout cancel-dialog-note">
+            <div class="profile-card-header">
+                <h2 id="cancel-dialog-title">Are you sure you want to cancel this workout?</h2>
+            </div>
+            <p id="cancel-dialog-workout"></p>
+            <p class="helper-note" id="cancel-dialog-note">
+                You will not be able to book it again.
+                <span id="cancel-dialog-refund">Your payment is not refunded.</span>
+            </p>
+            <div class="admin-item-actions">
+                <button class="button button-secondary button-compact" type="button" id="cancel-dialog-no" autofocus>No</button>
+                <button class="button button-danger button-compact" type="button" id="cancel-dialog-yes">Yes</button>
+            </div>
+        </dialog>
     </main>
 
     <script>
@@ -316,6 +333,27 @@
                     dialog.close();
                 }
             });
+        });
+
+        // Cancelling a workout is only sent after the member answers "Yes".
+        const cancelDialog = document.getElementById("cancel-dialog");
+        let formToCancel = null;
+
+        document.querySelectorAll("[data-cancel-form]").forEach((form) => {
+            form.addEventListener("submit", (event) => {
+                event.preventDefault();
+                formToCancel = form;
+                document.getElementById("cancel-dialog-workout").textContent = form.dataset.workout;
+                document.getElementById("cancel-dialog-refund").hidden = !("paid" in form.dataset);
+                cancelDialog.showModal();
+            });
+        });
+
+        document.getElementById("cancel-dialog-no").addEventListener("click", () => cancelDialog.close());
+        document.getElementById("cancel-dialog-yes").addEventListener("click", () => {
+            cancelDialog.close();
+            // submit() skips the submit event, so the question is not asked twice.
+            formToCancel.submit();
         });
     </script>
 </body>

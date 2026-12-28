@@ -55,6 +55,10 @@ document.addEventListener("submit", (event) => {
     if (!(form instanceof HTMLFormElement)) {
         return;
     }
+    // A dialog form only closes its pop-up, so the page must not fade out.
+    if (form.method === "dialog") {
+        return;
+    }
     if (form.dataset.transitionSubmit === "true") {
         delete form.dataset.transitionSubmit;
         return;

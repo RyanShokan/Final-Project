@@ -7,7 +7,7 @@
     <title>Log in | Fittau</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=55) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
-    <script src="{{ url_for('static', filename='page-transition.js', v=5) }}" defer></script>
+    <script src="{{ url_for('static', filename='page-transition.js', v=6) }}" defer></script>
 </head>
 <body class="scene-stable">
     {% set nav = get_page_navigation('login') %}
@@ -19,7 +19,7 @@
             <h1 class="auth-title" id="login-heading">Log in</h1>
             <p class="auth-description">Continue your horse's training journey.</p>
 
-            <p id="login-message" class="form-message form-error" role="alert" aria-live="polite" hidden></p>
+            <p id="login-message" class="form-message" role="alert" aria-live="polite" hidden></p>
 
             <form class="auth-form" method="post" action="{{ url_for('login') }}">
                 <div class="form-field">
@@ -76,10 +76,21 @@
             invalid_credentials: "Invalid email or password.",
             missing_fields: "Enter your email and password."
         };
-        const errorCode = new URLSearchParams(window.location.search).get("error");
+        const successMessages = {
+            account_created: "Your account has been created and is awaiting administrator approval. You can log in now to view your profile."
+        };
+        const loginParams = new URLSearchParams(window.location.search);
+        const errorCode = loginParams.get("error");
+        const noticeCode = loginParams.get("notice");
 
         if (Object.prototype.hasOwnProperty.call(errorMessages, errorCode)) {
             loginMessage.textContent = errorMessages[errorCode];
+            loginMessage.classList.add("form-error");
+            loginMessage.hidden = false;
+            window.history.replaceState(null, "", window.location.pathname);
+        } else if (Object.prototype.hasOwnProperty.call(successMessages, noticeCode)) {
+            loginMessage.textContent = successMessages[noticeCode];
+            loginMessage.classList.add("form-success");
             loginMessage.hidden = false;
             window.history.replaceState(null, "", window.location.pathname);
         }

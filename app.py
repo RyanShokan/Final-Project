@@ -1301,7 +1301,7 @@ def register():
                 connection.commit()
         except sqlite3.IntegrityError:
             return redirect(url_for("register", notice="account_exists"))
-        return redirect(url_for("register", notice="account_created"))
+        return redirect(url_for("login", notice="account_created"))
 
     return render_template("register.html")
 
@@ -1390,6 +1390,38 @@ def admin_approve_user(trainee_id):
 
     target_name = " ".join(part for part in (target["first_name"], target["last_name"]) if part)
     flash(f"Approved {target_name or target['email']} ({target['email']}).", "success")
+    return admin_section_redirect("pending-users")
+
+
+@app.route("/admin/users/<trainee_id>/decline", methods=["POST"])
+@admin_required
+def admin_decline_user(trainee_id):
+    with closing(get_connection(app.config["DATABASE"])) as connection:
+        target = connection.execute(
+            "SELECT first_name, last_name, email FROM Trainee WHERE trainee_id = ?",
+            (trainee_id,),
+        ).fetchone()
+        if target is None:
+            flash("Trainee account not found.", "error")
+            return admin_section_redirect("pending-users")
+
+        # Declining deletes the sign-up, so it only ever applies to accounts still pending.
+        try:
+            declined = connection.execute(
+                "DELETE FROM Trainee WHERE trainee_id = ? AND is_approved_by_manager = 0",
+                (trainee_id,),
+            ).rowcount
+            connection.commit()
+        except sqlite3.IntegrityError:
+            flash(f"{target['email']} has purchases or workouts on file and cannot be declined.", "error")
+            return admin_section_redirect("pending-users")
+
+    if not declined:
+        flash(f"{target['email']} is already approved and cannot be declined.", "error")
+        return admin_section_redirect("pending-users")
+
+    target_name = " ".join(part for part in (target["first_name"], target["last_name"]) if part)
+    flash(f"Declined {target_name or target['email']} ({target['email']}).", "success")
     return admin_section_redirect("pending-users")
 
 
