@@ -1144,6 +1144,31 @@ def home():
     return render_template("base.html")
 
 
+# Messages shown above the login and sign-up forms: (text, category).
+AUTH_MESSAGES = {
+    "missing_fields": ("Enter your email and password.", "error"),
+    "invalid_credentials": ("Invalid email or password.", "error"),
+    "account_created": (
+        "Your account has been created and is awaiting administrator approval. "
+        "You can log in now to view your profile.",
+        "success",
+    ),
+    "account_exists": ("An account with that ID number or email already exists.", "error"),
+    "field_too_long": ("One or more fields are too long.", "error"),
+    "invalid_birthdate": ("Enter a valid birthdate that is not in the future.", "error"),
+    "invalid_email": ("Enter a valid email address.", "error"),
+    "invalid_id": ("The ID number must be 9 characters or fewer.", "error"),
+    "invalid_phone": ("Enter a valid phone number (7 to 15 digits).", "error"),
+    "password_too_short": ("Your password must be at least 8 characters.", "error"),
+    "required_fields": ("Please complete all required fields.", "error"),
+}
+
+
+def redirect_with_message(endpoint, message_key):
+    flash(*AUTH_MESSAGES[message_key])
+    return redirect(url_for(endpoint))
+
+
 @app.route("/login.html", methods=["GET", "POST"])
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -1155,7 +1180,7 @@ def login():
         password = request.form.get("password", "")
 
         if not email or not password:
-            return redirect(url_for("login", error="missing_fields"))
+            return redirect_with_message("login", "missing_fields")
 
         matched_id = None
         matched_role = None
@@ -1181,7 +1206,7 @@ def login():
                     stored_password = trainee["password"]
 
         if matched_id is None or not verify_password(stored_password, password):
-            return redirect(url_for("login", error="invalid_credentials"))
+            return redirect_with_message("login", "invalid_credentials")
 
         session.clear()
         session["user_id"] = matched_id
@@ -1216,27 +1241,27 @@ def register():
             id_number, email, password, phone_number, birthdate,
             first_name, last_name, city, street, house_number,
         )):
-            return redirect(url_for("register", notice="required_fields"))
+            return redirect_with_message("register", "required_fields")
         if len(id_number) > 9:
-            return redirect(url_for("register", notice="invalid_id"))
+            return redirect_with_message("register", "invalid_id")
         if not email or "@" not in email or any(character.isspace() for character in email):
-            return redirect(url_for("register", notice="invalid_email"))
+            return redirect_with_message("register", "invalid_email")
         if len(password) < 8:
-            return redirect(url_for("register", notice="password_too_short"))
+            return redirect_with_message("register", "password_too_short")
         if not is_valid_phone_number(phone_number):
-            return redirect(url_for("register", notice="invalid_phone"))
+            return redirect_with_message("register", "invalid_phone")
         if any(len(value) > 50 for value in (first_name, last_name)):
-            return redirect(url_for("register", notice="field_too_long"))
+            return redirect_with_message("register", "field_too_long")
         if any(len(value) > 100 for value in (city, street)):
-            return redirect(url_for("register", notice="field_too_long"))
+            return redirect_with_message("register", "field_too_long")
         if len(house_number) > 10:
-            return redirect(url_for("register", notice="field_too_long"))
+            return redirect_with_message("register", "field_too_long")
         try:
             parsed_birthdate = date.fromisoformat(birthdate)
         except ValueError:
-            return redirect(url_for("register", notice="invalid_birthdate"))
+            return redirect_with_message("register", "invalid_birthdate")
         if parsed_birthdate > date.today():
-            return redirect(url_for("register", notice="invalid_birthdate"))
+            return redirect_with_message("register", "invalid_birthdate")
 
         is_configured_admin = email in app.config["ADMIN_EMAILS"]
 
@@ -1253,7 +1278,7 @@ def register():
                     ).fetchone()
                 )
                 if existing_email is not None:
-                    return redirect(url_for("register", notice="account_exists"))
+                    return redirect_with_message("register", "account_exists")
 
                 if is_configured_admin:
                     connection.execute(
@@ -1300,8 +1325,8 @@ def register():
                     )
                 connection.commit()
         except sqlite3.IntegrityError:
-            return redirect(url_for("register", notice="account_exists"))
-        return redirect(url_for("login", notice="account_created"))
+            return redirect_with_message("register", "account_exists")
+        return redirect_with_message("login", "account_created")
 
     return render_template("register.html")
 
@@ -2768,6 +2793,7 @@ def get_schedule_page_data(connection, trainee_id, now, requested_week=""):
         ),
         "weeks": list(weeks.values()),
         "upcoming_count": sum(len(week["entries"]) for week in weeks.values()),
+        "cancellable": [item for item in booked_items if item["is_upcoming"]],
         "history": {
             "completed": [item for item in reversed(history) if item["status_label"] == "Completed"],
             "cancelled": [item for item in reversed(history) if item["status_label"] == "Cancelled"],
@@ -2782,6 +2808,9 @@ def trainee_schedule():
     user = get_current_user()
     now = datetime.now()
     pending_payment = None
+    # Calendar is the default; a switch to the list is remembered until logout.
+    if request.args.get("view") in ("calendar", "list"):
+        session["schedule_view"] = request.args["view"]
     with closing(get_connection(app.config["DATABASE"])) as connection:
         # A paid special workout lands here first so the trainee can approve its price.
         if request.args.get("pay_date"):
@@ -2812,6 +2841,7 @@ def trainee_schedule():
         "trainee/schedule.html",
         schedule=schedule,
         pending_payment=pending_payment,
+        schedule_view=session.get("schedule_view", "calendar"),
         weekly_limit=WEEKLY_REGULAR_LIMIT,
         free_special_limit=MONTHLY_FREE_SPECIAL_LIMIT,
     )

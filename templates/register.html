@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Sign up | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=57) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=58) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=6) }}" defer></script>
     <script src="{{ url_for('static', filename='birthdate-picker.js', v=1) }}" defer></script>
@@ -22,7 +22,9 @@
                 You can log in right away to view your profile. Membership purchases unlock once an administrator approves your account.
             </p>
 
-            <p id="register-message" class="form-message" role="status" aria-live="polite" hidden></p>
+            {% for category, message in get_flashed_messages(with_categories=true) %}
+                <p class="form-message {{ 'form-success' if category == 'success' else 'form-error' }}" role="status" aria-live="polite">{{ message }}</p>
+            {% endfor %}
 
             <form class="auth-form" method="post" action="{{ url_for('register') }}">
                 <div class="form-field">
@@ -146,52 +148,5 @@
             </p>
         </section>
     </main>
-
-    <script>
-        const registerMessage = document.getElementById("register-message");
-        const notices = {
-            account_exists: {
-                text: "An account with that ID number or email already exists.",
-                style: "form-error"
-            },
-            field_too_long: {
-                text: "One or more fields are too long.",
-                style: "form-error"
-            },
-            invalid_birthdate: {
-                text: "Enter a valid birthdate that is not in the future.",
-                style: "form-error"
-            },
-            invalid_email: {
-                text: "Enter a valid email address.",
-                style: "form-error"
-            },
-            invalid_id: {
-                text: "The ID number must be 9 characters or fewer.",
-                style: "form-error"
-            },
-            invalid_phone: {
-                text: "Enter a valid phone number (7 to 15 digits).",
-                style: "form-error"
-            },
-            password_too_short: {
-                text: "Your password must be at least 8 characters.",
-                style: "form-error"
-            },
-            required_fields: {
-                text: "Please complete all required fields.",
-                style: "form-error"
-            }
-        };
-        const noticeCode = new URLSearchParams(window.location.search).get("notice");
-
-        if (Object.prototype.hasOwnProperty.call(notices, noticeCode)) {
-            const notice = notices[noticeCode];
-            registerMessage.textContent = notice.text;
-            registerMessage.classList.add(notice.style);
-            registerMessage.hidden = false;
-            window.history.replaceState(null, "", window.location.pathname);
-        }
-    </script>
 </body>
 </html>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>My Schedule | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=57) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=58) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=6) }}" defer></script>
 </head>
@@ -44,18 +44,29 @@
         {% endcall %}
     {%- endmacro %}
 
-    {% macro cancel_form(item) -%}
-        <form
-            method="post"
-            action="{{ url_for('cancel_scheduled_workout') }}"
-            data-cancel-form
-            data-workout="{{ item.name }}, {{ item.date_display }}, {{ item.time_range }}"
-            {% if item.is_paid %}data-paid{% endif %}
-        >
-            <input type="hidden" name="workout_date" value="{{ item.date_iso }}">
-            <input type="hidden" name="start_time" value="{{ item.start_time }}">
-            <button class="button button-danger button-compact" type="submit" aria-label="Cancel {{ item.name }}, {{ item.date_display }}">Cancel workout</button>
-        </form>
+    {% macro booking_key(item) -%}
+        {{ item.date_iso }}-{{ item.start_time|replace(':', '') }}
+    {%- endmacro %}
+
+    {% macro cancel_button(item) -%}
+        <div>
+            <button class="button button-danger button-compact" type="button" command="show-modal" commandfor="cancel-{{ booking_key(item) }}" aria-label="Cancel {{ item.name }}, {{ item.date_display }}">Cancel workout</button>
+        </div>
+    {%- endmacro %}
+
+    {% macro view_link(view, label) -%}
+        <a
+            class="filter-pill{{ ' is-selected' if schedule_view == view else '' }}"
+            href="{{ url_for('trainee_schedule', view=view, week=request.args.get('week'), pay_date=request.args.get('pay_date'), pay_time=request.args.get('pay_time')) }}"
+            {% if schedule_view == view %}aria-current="true"{% endif %}
+        >{{ label }}</a>
+    {%- endmacro %}
+
+    {% macro history_option(status, label, checked=false) -%}
+        <label class="filter-pill">
+            <input type="radio" name="history-filter" value="{{ status }}"{% if checked %} checked{% endif %}>
+            {{ label }} ({{ schedule.history[status]|length }})
+        </label>
     {%- endmacro %}
 
     <main class="purchase-main">
@@ -68,8 +79,8 @@
                     <span class="readonly-pill">{{ month.month }}: {{ month.remaining }} of {{ free_special_limit }} free specials left</span>
                 {% endfor %}
                 <div class="schedule-view-switch" role="group" aria-label="Schedule view">
-                    <button class="filter-pill is-selected" type="button" data-schedule-view="calendar" aria-pressed="true">Calendar</button>
-                    <button class="filter-pill" type="button" data-schedule-view="list" aria-pressed="false">List</button>
+                    {{ view_link('calendar', 'Calendar') }}
+                    {{ view_link('list', 'List') }}
                 </div>
                 <a class="button button-primary button-compact" href="{{ url_for('workouts') }}">Add a workout</a>
             </div>
@@ -117,7 +128,7 @@
             {% endif %}
 
             {% set calendar = schedule.calendar %}
-            <section class="profile-card" id="schedule-calendar" aria-labelledby="calendar-heading">
+            <section class="profile-card" id="schedule-calendar" aria-labelledby="calendar-heading"{% if schedule_view != 'calendar' %} hidden{% endif %}>
                 <div class="profile-card-header">
                     <h2 id="calendar-heading">{{ calendar.label }}</h2>
                     <p class="helper-note calendar-note">
@@ -161,7 +172,8 @@
                                             class="calendar-event{{ ' is-special' if item.is_special else '' }}{{ '' if item.is_upcoming else ' is-past' }}"
                                             type="button"
                                             style="--start: {{ item.offset_hours }};"
-                                            data-dialog="booking-{{ item.date_iso }}-{{ item.start_time|replace(':', '') }}"
+                                            command="show-modal"
+                                            commandfor="booking-{{ booking_key(item) }}"
                                             aria-haspopup="dialog"
                                             aria-label="{{ item.name }}, {{ item.date_display }}, {{ item.time_range }}"
                                         >
@@ -179,8 +191,8 @@
 
                 {% for day in calendar.days %}
                     {% for item in day.entries %}
-                        {% set dialog_id = 'booking-' ~ item.date_iso ~ '-' ~ item.start_time|replace(':', '') %}
-                        <dialog class="profile-card schedule-dialog" id="{{ dialog_id }}" aria-labelledby="{{ dialog_id }}-title">
+                        {% set dialog_id = 'booking-' ~ booking_key(item) %}
+                        <dialog class="profile-card schedule-dialog" id="{{ dialog_id }}" closedby="any" aria-labelledby="{{ dialog_id }}-title">
                             <div class="profile-card-header">
                                 <h2 id="{{ dialog_id }}-title">{{ item.name }}</h2>
                                 <span class="workout-kind-pill {{ 'kind-special' if item.is_special else 'kind-regular' }}">{{ 'Special' if item.is_special else 'Regular' }}</span>
@@ -191,7 +203,7 @@
                                     <button class="button button-secondary button-compact" type="submit">Close</button>
                                 </form>
                                 {% if item.is_upcoming %}
-                                    {{ cancel_form(item) }}
+                                    {{ cancel_button(item) }}
                                 {% endif %}
                             </div>
                         </dialog>
@@ -199,7 +211,7 @@
                 {% endfor %}
             </section>
 
-            <div class="schedule-stack" id="schedule-list" hidden>
+            <div class="schedule-stack" id="schedule-list"{% if schedule_view != 'list' %} hidden{% endif %}>
                 <section class="profile-card" aria-labelledby="upcoming-heading">
                     <div class="profile-card-header">
                         <div>
@@ -225,7 +237,7 @@
                                             {{ booking_details(item) }}
                                         </div>
                                         <div class="admin-item-actions">
-                                            {{ cancel_form(item) }}
+                                            {{ cancel_button(item) }}
                                         </div>
                                     </article>
                                 {% endfor %}
@@ -237,19 +249,19 @@
                 </section>
 
                 {% if schedule.history.completed or schedule.history.cancelled %}
-                    <section class="profile-card" aria-labelledby="history-heading">
+                    <section class="profile-card schedule-history" aria-labelledby="history-heading">
                         <div class="profile-card-header">
                             <div>
                                 <p class="card-kicker">Your records</p>
                                 <h2 id="history-heading">Past &amp; Cancelled</h2>
                             </div>
-                            <div class="schedule-view-switch" role="group" aria-label="Filter past and cancelled workouts">
-                                <button class="filter-pill is-selected" type="button" data-history-filter="completed" aria-pressed="true">Completed ({{ schedule.history.completed|length }})</button>
-                                <button class="filter-pill" type="button" data-history-filter="cancelled" aria-pressed="false">Cancelled ({{ schedule.history.cancelled|length }})</button>
+                            <div class="schedule-view-switch" role="radiogroup" aria-label="Filter past and cancelled workouts">
+                                {{ history_option('completed', 'Completed', checked=true) }}
+                                {{ history_option('cancelled', 'Cancelled') }}
                             </div>
                         </div>
                         {% for status in ('completed', 'cancelled') %}
-                            <div data-history-list="{{ status }}"{% if status != 'completed' %} hidden{% endif %}>
+                            <div data-history-list="{{ status }}">
                                 <div class="admin-list">
                                     {% for item in schedule.history[status] %}
                                         <article class="admin-item">
@@ -290,106 +302,28 @@
             </div>
         </div>
 
-        <dialog class="profile-card schedule-dialog" id="cancel-dialog" role="alertdialog" aria-labelledby="cancel-dialog-title" aria-describedby="cancel-dialog-workout cancel-dialog-note">
-            <div class="profile-card-header">
-                <h2 id="cancel-dialog-title">Are you sure you want to cancel this workout?</h2>
-            </div>
-            <p id="cancel-dialog-workout"></p>
-            <p class="helper-note" id="cancel-dialog-note">
-                You can add it back later if there are still spots left.
-                <span id="cancel-dialog-refund">Your payment is not refunded, but it still counts if you add this workout back.</span>
-            </p>
-            <div class="admin-item-actions">
-                <button class="button button-secondary button-compact" type="button" id="cancel-dialog-no" autofocus>No</button>
-                <button class="button button-danger button-compact" type="button" id="cancel-dialog-yes">Yes</button>
-            </div>
-        </dialog>
+        {# Cancelling a workout is only sent after the member answers "Yes". #}
+        {% for item in schedule.cancellable %}
+            {% set dialog_id = 'cancel-' ~ booking_key(item) %}
+            <dialog class="profile-card schedule-dialog" id="{{ dialog_id }}" role="alertdialog" aria-labelledby="{{ dialog_id }}-title" aria-describedby="{{ dialog_id }}-workout {{ dialog_id }}-note">
+                <div class="profile-card-header">
+                    <h2 id="{{ dialog_id }}-title">Are you sure you want to cancel this workout?</h2>
+                </div>
+                <p id="{{ dialog_id }}-workout">{{ item.name }}, {{ item.date_display }}, {{ item.time_range }}</p>
+                <p class="helper-note" id="{{ dialog_id }}-note">
+                    You can add it back later if there are still spots left.
+                    {% if item.is_paid %}Your payment is not refunded, but it still counts if you add this workout back.{% endif %}
+                </p>
+                <form method="post" action="{{ url_for('cancel_scheduled_workout') }}">
+                    <input type="hidden" name="workout_date" value="{{ item.date_iso }}">
+                    <input type="hidden" name="start_time" value="{{ item.start_time }}">
+                    <div class="admin-item-actions">
+                        <button class="button button-secondary button-compact" type="button" command="close" commandfor="{{ dialog_id }}" autofocus>No</button>
+                        <button class="button button-danger button-compact" type="submit">Yes</button>
+                    </div>
+                </form>
+            </dialog>
+        {% endfor %}
     </main>
-
-    <script>
-        // Calendar is the default; a switch to the list is remembered for this visit only.
-        const VIEW_KEY = "fittau-schedule-view";
-        const viewPanels = {
-            calendar: document.getElementById("schedule-calendar"),
-            list: document.getElementById("schedule-list"),
-        };
-        const viewButtons = document.querySelectorAll("[data-schedule-view]");
-
-        function showView(view) {
-            Object.entries(viewPanels).forEach(([name, panel]) => { panel.hidden = name !== view; });
-            viewButtons.forEach((button) => {
-                const isSelected = button.dataset.scheduleView === view;
-                button.classList.toggle("is-selected", isSelected);
-                button.setAttribute("aria-pressed", String(isSelected));
-            });
-        }
-
-        try {
-            if (sessionStorage.getItem(VIEW_KEY) === "list") {
-                showView("list");
-            }
-        } catch {
-            // Storage is blocked: the calendar stays the starting view.
-        }
-
-        viewButtons.forEach((button) => {
-            button.addEventListener("click", () => {
-                showView(button.dataset.scheduleView);
-                try {
-                    sessionStorage.setItem(VIEW_KEY, button.dataset.scheduleView);
-                } catch {
-                    // Storage is blocked: the switch still works on this page.
-                }
-            });
-        });
-
-        const historyButtons = document.querySelectorAll("[data-history-filter]");
-        historyButtons.forEach((button) => {
-            button.addEventListener("click", () => {
-                historyButtons.forEach((other) => {
-                    other.classList.toggle("is-selected", other === button);
-                    other.setAttribute("aria-pressed", String(other === button));
-                });
-                document.querySelectorAll("[data-history-list]").forEach((list) => {
-                    list.hidden = list.dataset.historyList !== button.dataset.historyFilter;
-                });
-            });
-        });
-
-        document.querySelectorAll("[data-dialog]").forEach((button) => {
-            const dialog = document.getElementById(button.dataset.dialog);
-            button.addEventListener("click", () => dialog.showModal());
-            dialog.addEventListener("click", (event) => {
-                // Only a click on the dimmed area outside the box closes it.
-                const box = dialog.getBoundingClientRect();
-                const isInside = event.clientX >= box.left && event.clientX <= box.right
-                    && event.clientY >= box.top && event.clientY <= box.bottom;
-                if (event.target === dialog && !isInside) {
-                    dialog.close();
-                }
-            });
-        });
-
-        // Cancelling a workout is only sent after the member answers "Yes".
-        const cancelDialog = document.getElementById("cancel-dialog");
-        let formToCancel = null;
-
-        document.querySelectorAll("[data-cancel-form]").forEach((form) => {
-            form.addEventListener("submit", (event) => {
-                event.preventDefault();
-                formToCancel = form;
-                document.getElementById("cancel-dialog-workout").textContent = form.dataset.workout;
-                document.getElementById("cancel-dialog-refund").hidden = !("paid" in form.dataset);
-                cancelDialog.showModal();
-            });
-        });
-
-        document.getElementById("cancel-dialog-no").addEventListener("click", () => cancelDialog.close());
-        document.getElementById("cancel-dialog-yes").addEventListener("click", () => {
-            cancelDialog.close();
-            // submit() skips the submit event, so the question is not asked twice.
-            formToCancel.submit();
-        });
-    </script>
 </body>
 </html>

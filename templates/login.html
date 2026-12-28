@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Log in | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=57) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=58) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=6) }}" defer></script>
 </head>
@@ -19,7 +19,9 @@
             <h1 class="auth-title" id="login-heading">Log in</h1>
             <p class="auth-description">Continue your horse's training journey.</p>
 
-            <p id="login-message" class="form-message" role="alert" aria-live="polite" hidden></p>
+            {% for category, message in get_flashed_messages(with_categories=true) %}
+                <p class="form-message {{ 'form-success' if category == 'success' else 'form-error' }}" role="alert" aria-live="polite">{{ message }}</p>
+            {% endfor %}
 
             <form class="auth-form" method="post" action="{{ url_for('login') }}">
                 <div class="form-field">
@@ -70,30 +72,6 @@
     <script>
         const passwordInput = document.getElementById("password");
         const passwordToggle = document.querySelector(".password-toggle");
-        const loginMessage = document.getElementById("login-message");
-        const errorMessages = {
-            approval_required: "The administrator has not approved your account yet.",
-            invalid_credentials: "Invalid email or password.",
-            missing_fields: "Enter your email and password."
-        };
-        const successMessages = {
-            account_created: "Your account has been created and is awaiting administrator approval. You can log in now to view your profile."
-        };
-        const loginParams = new URLSearchParams(window.location.search);
-        const errorCode = loginParams.get("error");
-        const noticeCode = loginParams.get("notice");
-
-        if (Object.prototype.hasOwnProperty.call(errorMessages, errorCode)) {
-            loginMessage.textContent = errorMessages[errorCode];
-            loginMessage.classList.add("form-error");
-            loginMessage.hidden = false;
-            window.history.replaceState(null, "", window.location.pathname);
-        } else if (Object.prototype.hasOwnProperty.call(successMessages, noticeCode)) {
-            loginMessage.textContent = successMessages[noticeCode];
-            loginMessage.classList.add("form-success");
-            loginMessage.hidden = false;
-            window.history.replaceState(null, "", window.location.pathname);
-        }
 
         passwordToggle.addEventListener("click", () => {
             const shouldShow = passwordInput.type === "password";
