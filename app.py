@@ -2302,7 +2302,7 @@ def get_trainee_booking_state(connection, trainee_id):
 
     Quotas follow the workout's date (not the booking date) and count only active registrations.
     """
-    state = {"statuses": {}, "regular_by_week": {}, "free_special_by_month": {}}
+    state = {"statuses": {}, "cancelled_payments": {}, "regular_by_week": {}, "free_special_by_month": {}}
     for row in connection.execute(
         """
         SELECT r.workout_date, r.start_time, r.registration_status,
@@ -2317,6 +2317,7 @@ def get_trainee_booking_state(connection, trainee_id):
         key = (date_iso, format_time_hhmmss(row["start_time"]))
         state["statuses"][key] = row["registration_status"]
         if row["registration_status"] != "active":
+            state["cancelled_payments"][key] = float(row["actual_amount_paid"])
             continue
         if row["workout_name"] is None:
             week = get_week_start(date.fromisoformat(date_iso))
@@ -2332,19 +2333,15 @@ def evaluate_booking(state, start_at, special_price, available_spots, now):
 
     special_price is None for a regular workout. Returns the booking status, a short
     label, an explanation when booking is refused, and the amount the trainee must pay.
+    A cancelled workout can be booked again under the same rules; a payment already made
+    for it was not refunded, so it is not charged a second time.
     """
     def refused(status, label, message):
         return {"status": status, "label": label, "message": message, "amount": 0.0}
 
-    existing = state["statuses"].get((start_at.date().isoformat(), start_at.strftime("%H:%M:%S")))
-    if existing == "active":
+    key = (start_at.date().isoformat(), start_at.strftime("%H:%M:%S"))
+    if state["statuses"].get(key) == "active":
         return refused("booked", "In your schedule", "This workout is already in your schedule.")
-    if existing == "cancelled":
-        return refused(
-            "cancelled",
-            "Cancelled by you",
-            "You cancelled this workout, so it cannot be booked again.",
-        )
     if start_at <= now:
         return refused("started", "Already started", "This workout has already started.")
     if start_at > now + timedelta(days=REGISTRATION_WINDOW_DAYS):
@@ -2366,6 +2363,8 @@ def evaluate_booking(state, start_at, special_price, available_spots, now):
                 "Weekly limit reached",
                 f"You already have {WEEKLY_REGULAR_LIMIT} regular workouts in that week (Sunday–Saturday).",
             )
+    elif state["cancelled_payments"].get(key, 0) > 0:
+        amount = 0.0
     elif state["free_special_by_month"].get(start_at.strftime("%Y-%m"), 0) >= MONTHLY_FREE_SPECIAL_LIMIT:
         amount = round(float(special_price), 2)
     return {"status": "open", "label": "", "message": "", "amount": amount}
@@ -2543,6 +2542,7 @@ def get_workouts_page_data(connection, access_state, trainee_id=None):
                 session_item["difficulty_display"] = difficulty_display
                 session_item["max_participants"] = max_participants
                 session_item["available_spots"] = available_spots
+                session_item["is_full"] = available_spots == 0
                 session_item["price_display"] = price_display
                 if booking_state is not None:
                     booking = evaluate_booking(
@@ -2565,6 +2565,7 @@ def get_workouts_page_data(connection, access_state, trainee_id=None):
         item.pop("_seen_dates", None)
         item["dates_iso_csv"] = ",".join(d["iso"] for d in item["dates"])
         if access_state >= 3:
+            item["is_full"] = all(session_item["is_full"] for session_item in item["sessions"])
             item["difficulty_filter_key"] = (
                 str(item["difficulty"]) if item.get("difficulty") is not None else "regular"
             )
@@ -2728,6 +2729,11 @@ def get_schedule_page_data(connection, trainee_id, now, requested_week=""):
         }
         if not is_cancelled:
             booked_items.append(item)
+        elif start_at > now:
+            # A cancelled workout that has not started yet can be added back from the history.
+            workout = get_workout_for_booking(connection, row["workout_date"], row["start_time"])
+            item["rebooking"] = evaluate_workout_row(connection, trainee_id, workout, now)
+            item["rebooking"]["amount_display"] = format_shekel_price(item["rebooking"]["amount"])
         if not item["is_upcoming"]:
             history.append(item)
             continue
@@ -2762,7 +2768,10 @@ def get_schedule_page_data(connection, trainee_id, now, requested_week=""):
         ),
         "weeks": list(weeks.values()),
         "upcoming_count": sum(len(week["entries"]) for week in weeks.values()),
-        "history": history[::-1],
+        "history": {
+            "completed": [item for item in reversed(history) if item["status_label"] == "Completed"],
+            "cancelled": [item for item in reversed(history) if item["status_label"] == "Cancelled"],
+        },
         "free_specials": free_specials,
     }
 
@@ -2840,12 +2849,18 @@ def add_to_schedule():
                 pay_time=format_time_hhmmss(workout["start_time"]),
             ))
 
+        # Booking a cancelled workout again reuses its row and keeps what was already paid.
         connection.execute(
             """
             INSERT INTO Registration (
                 trainee_id, workout_date, start_time, registration_datetime,
                 registration_status, actual_amount_paid
             ) VALUES (?, ?, ?, ?, 'active', ?)
+            ON CONFLICT (trainee_id, workout_date, start_time) DO UPDATE SET
+                registration_datetime = excluded.registration_datetime,
+                registration_status = 'active',
+                cancellation_datetime = NULL,
+                actual_amount_paid = actual_amount_paid + excluded.actual_amount_paid
             """,
             (
                 user["id"],

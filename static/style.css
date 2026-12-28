@@ -3295,6 +3295,7 @@ h1.profile-title {
 }
 
 .dark-mode .schedule-view-switch {
+    --amethyst: #2D1445;
     --plum: #FFFFFF;
     border-color: var(--gold-border);
     background: rgba(255, 255, 255, .07);
@@ -5043,4 +5044,56 @@ html:not(.dark-mode) .workout-accordion[data-category="regular"] .workout-toggle
     .workout-accordion[data-category="regular"] .workout-toggle-indicator {
         margin-top: 66px;
     }
+}
+
+/* Fully booked workouts: the content is slightly blurred under a centered "FULL" stamp, one
+   picture per theme. A session gets it when it has no spots left, and the workout type's own
+   card gets it when every session is full. The name and anything clickable stay sharp. */
+.scene-workouts {
+    --full-stamp: url("images/full-1b-stamp-delicate-light.png");
+}
+
+.dark-mode .scene-workouts {
+    --full-stamp: url("images/full-1b-stamp-delicate-dark.png");
+}
+
+.workout-session-card.is-full {
+    position: relative;
+}
+
+.workout-session-card.is-full::after,
+.workout-accordion.is-full .workout-accordion-trigger::after {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    z-index: 2;
+    background: var(--full-stamp) center / contain no-repeat;
+    pointer-events: none;
+}
+
+.workout-session-card.is-full > :is(.workout-session-header, .workout-session-details),
+.workout-session-card.is-full .session-booking-note,
+.workout-accordion.is-full :is(.workout-card-media, .workout-trigger-meta > *, .workout-type-sentence, .workout-member-chips),
+.workout-accordion.is-full .workout-accordion-trigger::before {
+    filter: blur(1.3px);
+}
+
+.session-full-name {
+    margin: 0;
+    color: var(--plum);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.15rem;
+    font-weight: 500;
+}
+
+/* Lets the name rise above the stamp while the rest of the text stays under it. */
+.workout-accordion.is-full .workout-trigger-main {
+    z-index: auto;
+}
+
+.session-full-name,
+.workout-session-card.is-full .session-booking .button,
+.workout-accordion.is-full :is(.workout-type-name, .workout-toggle-indicator) {
+    position: relative;
+    z-index: 3;
 }

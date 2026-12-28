@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Workouts | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=55) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=57) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=6) }}" defer></script>
 </head>
@@ -304,7 +304,7 @@
             <section class="workout-accordion-list" aria-label="Workout types and sessions">
                 {% for wtype in workout_types %}
                     <article
-                        class="workout-accordion{{ ' workout-accordion-special' if wtype.image_url else '' }}{{ ' has-cutout' if wtype.image_is_cutout else '' }}"
+                        class="workout-accordion{{ ' workout-accordion-special' if wtype.image_url else '' }}{{ ' has-cutout' if wtype.image_is_cutout else '' }}{{ ' is-full' if wtype.is_full else '' }}"
                         data-category="{{ wtype.workout_type }}"
                         data-name="{{ wtype.name|lower }}"
                         data-dates="{{ wtype.dates_iso_csv }}"
@@ -373,11 +373,14 @@
                                 <div class="workout-session-list">
                                     {% for session_item in wtype.sessions %}
                                         <div
-                                            class="workout-session-card"
+                                            class="workout-session-card{{ ' is-full' if session_item.is_full else '' }}"
                                             data-date-iso="{{ session_item.date_iso }}"
                                             data-start-min="{{ session_item.start_minutes }}"
                                             data-end-min="{{ session_item.end_minutes }}"
                                         >
+                                            {% if session_item.is_full %}
+                                                <h3 class="session-full-name">{{ wtype.name }}</h3>
+                                            {% endif %}
                                             <div class="workout-session-header">
                                                 <div class="workout-session-schedule">
                                                     <span class="workout-date-pill session-date-pill">

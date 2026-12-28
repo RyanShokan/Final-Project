@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>My Schedule | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=55) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=57) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=6) }}" defer></script>
 </head>
@@ -236,33 +236,55 @@
                     {% endfor %}
                 </section>
 
-                {% if schedule.history %}
+                {% if schedule.history.completed or schedule.history.cancelled %}
                     <section class="profile-card" aria-labelledby="history-heading">
                         <div class="profile-card-header">
                             <div>
                                 <p class="card-kicker">Your records</p>
                                 <h2 id="history-heading">Past &amp; Cancelled</h2>
                             </div>
-                            <span class="readonly-pill">{{ schedule.history|length }} on file</span>
+                            <div class="schedule-view-switch" role="group" aria-label="Filter past and cancelled workouts">
+                                <button class="filter-pill is-selected" type="button" data-history-filter="completed" aria-pressed="true">Completed ({{ schedule.history.completed|length }})</button>
+                                <button class="filter-pill" type="button" data-history-filter="cancelled" aria-pressed="false">Cancelled ({{ schedule.history.cancelled|length }})</button>
+                            </div>
                         </div>
-                        <div class="admin-list">
-                            {% for item in schedule.history %}
-                                <article class="admin-item">
-                                    <div class="admin-item-main">
-                                        <div class="admin-item-title-row">
-                                            <h3>{{ item.name }}</h3>
-                                            <span class="readonly-pill">{{ item.status_label }}</span>
-                                        </div>
-                                        {% call workout_details(item) %}
-                                            <div>
-                                                <dt>Payment</dt>
-                                                <dd>{{ item.payment_display }}</dd>
+                        {% for status in ('completed', 'cancelled') %}
+                            <div data-history-list="{{ status }}"{% if status != 'completed' %} hidden{% endif %}>
+                                <div class="admin-list">
+                                    {% for item in schedule.history[status] %}
+                                        <article class="admin-item">
+                                            <div class="admin-item-main">
+                                                <div class="admin-item-title-row">
+                                                    <h3>{{ item.name }}</h3>
+                                                    <span class="readonly-pill">{{ item.status_label }}</span>
+                                                </div>
+                                                {% call workout_details(item) %}
+                                                    <div>
+                                                        <dt>Payment</dt>
+                                                        <dd>{{ item.payment_display }}</dd>
+                                                    </div>
+                                                {% endcall %}
                                             </div>
-                                        {% endcall %}
-                                    </div>
-                                </article>
-                            {% endfor %}
-                        </div>
+                                            {% if item.rebooking %}
+                                                <div class="admin-item-actions">
+                                                    {% if item.rebooking.status == 'open' %}
+                                                        <form method="post" action="{{ url_for('add_to_schedule') }}">
+                                                            <input type="hidden" name="workout_date" value="{{ item.date_iso }}">
+                                                            <input type="hidden" name="start_time" value="{{ item.start_time }}">
+                                                            <button class="button button-primary button-compact" type="submit" aria-label="Add {{ item.name }}, {{ item.date_display }}, back to my schedule">Add back{% if item.rebooking.amount %} · {{ item.rebooking.amount_display }}{% endif %}</button>
+                                                        </form>
+                                                    {% else %}
+                                                        <span class="session-booking-note" title="{{ item.rebooking.message }}">{{ item.rebooking.label }}</span>
+                                                    {% endif %}
+                                                </div>
+                                            {% endif %}
+                                        </article>
+                                    {% else %}
+                                        <p class="helper-note">No {{ status }} workouts yet.</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
                     </section>
                 {% endif %}
             </div>
@@ -274,8 +296,8 @@
             </div>
             <p id="cancel-dialog-workout"></p>
             <p class="helper-note" id="cancel-dialog-note">
-                You will not be able to book it again.
-                <span id="cancel-dialog-refund">Your payment is not refunded.</span>
+                You can add it back later if there are still spots left.
+                <span id="cancel-dialog-refund">Your payment is not refunded, but it still counts if you add this workout back.</span>
             </p>
             <div class="admin-item-actions">
                 <button class="button button-secondary button-compact" type="button" id="cancel-dialog-no" autofocus>No</button>
@@ -318,6 +340,19 @@
                 } catch {
                     // Storage is blocked: the switch still works on this page.
                 }
+            });
+        });
+
+        const historyButtons = document.querySelectorAll("[data-history-filter]");
+        historyButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                historyButtons.forEach((other) => {
+                    other.classList.toggle("is-selected", other === button);
+                    other.setAttribute("aria-pressed", String(other === button));
+                });
+                document.querySelectorAll("[data-history-list]").forEach((list) => {
+                    list.hidden = list.dataset.historyList !== button.dataset.historyFilter;
+                });
             });
         });
 
