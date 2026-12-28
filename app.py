@@ -2178,20 +2178,40 @@ WORKOUT_DESCRIPTION_PATTERNS = (
 )
 
 
-# A see-through picture shown sharp beside the card text, instead of a faded full-card drawing.
-CUTOUT_WORKOUT_IMAGE = "images/2-fence-turned.webp"
+# See-through pictures shown sharp beside the card text, instead of a faded full-card drawing.
+ADVANCED_JUMPING_CUTOUT_IMAGE = "images/2-fence-turned.webp"
+CROSS_COUNTRY_CUTOUT_IMAGE = "images/cross-country-trakehner.webp"
+CANTER_GALLOP_CUTOUT_IMAGE = "images/canter-gallop-anglo-arab.webp"
+DRESSAGE_CUTOUT_IMAGE = "images/dressage-basics-lusitano.webp"
+SEAT_BALANCE_CUTOUT_IMAGE = "images/seat-balance-appaloosa.webp"
+SHOW_JUMPING_CUTOUT_IMAGE = "images/show-jumping-irish-sport-horse.webp"
+TRAIL_RIDE_CUTOUT_IMAGE = "images/trail-ride-marwari.webp"
+CUTOUT_WORKOUT_IMAGES = (
+    ADVANCED_JUMPING_CUTOUT_IMAGE,
+    CROSS_COUNTRY_CUTOUT_IMAGE,
+    CANTER_GALLOP_CUTOUT_IMAGE,
+    DRESSAGE_CUTOUT_IMAGE,
+    SEAT_BALANCE_CUTOUT_IMAGE,
+    SHOW_JUMPING_CUTOUT_IMAGE,
+    TRAIL_RIDE_CUTOUT_IMAGE,
+)
 
 SPECIAL_WORKOUT_IMAGES = (
-    (("advanced jump",), CUTOUT_WORKOUT_IMAGE),
+    (("advanced jump",), ADVANCED_JUMPING_CUTOUT_IMAGE),
+    (("cross country", "cross-country"), CROSS_COUNTRY_CUTOUT_IMAGE),
+    (("canter", "gallop"), CANTER_GALLOP_CUTOUT_IMAGE),
     (("advanced",), "images/workouts/cavaletti_polework.svg"),
-    (("dressage",), "images/workouts/dressage_precision.svg"),
+    (("dressage",), DRESSAGE_CUTOUT_IMAGE),
+    (("show jump",), SHOW_JUMPING_CUTOUT_IMAGE),
     (("jump", "hurdle", "obstacle", "fence"), "images/workouts/show_jumping_fundamentals.svg"),
     (("cross",), "images/workouts/equine_balance_mobility.svg"),
-    (("trail", "endurance", "outdoor"), "images/workouts/trail_endurance.svg"),
-    (("canter", "gallop", "trot", "pace"), "images/workouts/liberty_groundwork.svg"),
+    (("trail",), TRAIL_RIDE_CUTOUT_IMAGE),
+    (("endurance", "outdoor"), "images/workouts/trail_endurance.svg"),
+    (("trot", "pace"), "images/workouts/liberty_groundwork.svg"),
     (("cavaletti", "pole", "grid"), "images/workouts/cavaletti_polework.svg"),
     (("liberty", "ground", "trust", "lung", "in-hand"), "images/workouts/liberty_groundwork.svg"),
-    (("pilates", "core", "seat", "posture"), "images/workouts/core_seat_pilates.svg"),
+    (("pilates", "core", "posture"), "images/workouts/core_seat_pilates.svg"),
+    (("seat",), SEAT_BALANCE_CUTOUT_IMAGE),
     (("balance", "mobility", "stretch", "yoga", "flexib"), "images/workouts/equine_balance_mobility.svg"),
 )
 
@@ -2437,7 +2457,7 @@ def get_workouts_page_data(connection, access_state, trainee_id=None):
                 "name": type_name,
                 "workout_type": category,
                 "image_url": image_url,
-                "image_is_cutout": bool(image_url) and image_url.endswith(CUTOUT_WORKOUT_IMAGE),
+                "image_is_cutout": bool(image_url) and image_url.endswith(CUTOUT_WORKOUT_IMAGES),
                 "dates": [],
                 "_seen_dates": set(),
                 "session_count": 0,
