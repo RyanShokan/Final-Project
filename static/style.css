@@ -6488,14 +6488,23 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
 /* The top bar is a floating sheet of frosted glass. On phones, the bottom bar uses the same glass. */
 @media screen {
     .site-header {
-        --bar-glass: linear-gradient(180deg, rgba(255, 255, 255, .74) 0%, rgba(243, 230, 253, .8) 100%);
-        --bar-edge: rgba(255, 255, 255, .85);
-        --bar-shine: rgba(255, 255, 255, .9);
+        --bar-glass: linear-gradient(105deg, rgba(214, 192, 236, .4) 0%, rgba(246, 238, 253, .42) 50%, rgba(232, 218, 246, .4) 100%);
+        /* Dark things behind the day glass are softened, so the dark text stays readable over them. */
+        --bar-blur: blur(10px) contrast(.55) brightness(1.28) saturate(2);
+        --bar-shadow:
+            0 10px 30px rgba(45, 20, 69, .2),
+            0 2px 6px rgba(45, 20, 69, .1),
+            inset 1.5px 1.5px 1px -.5px var(--bar-shine),
+            inset -1.5px -1.5px 1px -.5px var(--bar-shine),
+            inset 0 0 12px rgba(255, 255, 255, .35),
+            0 0 0 .5px rgba(86, 35, 143, .16);
+        --bar-edge: rgba(255, 255, 255, .6);
+        --bar-shine: rgba(255, 255, 255, .95);
         --bar-text: #38234A;
         --bar-active: #56238F;
         --bar-active-bg: rgba(118, 80, 160, .2);
         --bar-hover-bg: rgba(118, 80, 160, .1);
-        --menu-glass: linear-gradient(180deg, rgba(255, 255, 255, .9) 0%, rgba(243, 230, 253, .92) 100%);
+        --menu-glass: linear-gradient(160deg, rgba(246, 238, 253, .72) 0%, rgba(228, 212, 244, .66) 100%);
         border: 0;
         background: none;
         box-shadow: none;
@@ -6506,14 +6515,22 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
     }
 
     .dark-mode .site-header {
-        --bar-glass: linear-gradient(180deg, rgba(92, 66, 128, .72) 0%, rgba(66, 38, 100, .8) 100%);
-        --bar-edge: rgba(226, 212, 240, .3);
-        --bar-shine: rgba(255, 255, 255, .22);
+        --bar-glass: linear-gradient(105deg, rgba(62, 34, 98, .5) 0%, rgba(98, 70, 138, .4) 55%, rgba(74, 46, 112, .46) 100%);
+        /* The night glass also darkens what is behind it, so the light text stays readable. */
+        --bar-blur: blur(10px) saturate(1.6) brightness(.82);
+        --bar-shadow:
+            0 10px 30px rgba(20, 6, 36, .38),
+            0 2px 6px rgba(20, 6, 36, .2),
+            inset 1.5px 1.5px 1px -.5px var(--bar-shine),
+            inset -1.5px -1.5px 1px -.5px var(--bar-shine),
+            inset 0 0 14px rgba(226, 204, 255, .12);
+        --bar-edge: rgba(226, 212, 240, .22);
+        --bar-shine: rgba(255, 255, 255, .42);
         --bar-text: #F3EBFA;
         --bar-active: #F4DF9A;
         --bar-active-bg: rgba(255, 255, 255, .17);
         --bar-hover-bg: rgba(255, 255, 255, .09);
-        --menu-glass: linear-gradient(180deg, rgba(66, 42, 98, .93) 0%, rgba(50, 28, 78, .95) 100%);
+        --menu-glass: linear-gradient(160deg, rgba(74, 48, 110, .72) 0%, rgba(50, 28, 80, .76) 100%);
     }
 
     .site-header::before {
@@ -6524,9 +6541,9 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
         border: 1px solid var(--bar-edge);
         border-radius: 38px;
         background: var(--bar-glass);
-        backdrop-filter: blur(18px) saturate(1.5);
-        -webkit-backdrop-filter: blur(18px) saturate(1.5);
-        box-shadow: 0 8px 24px rgba(45, 20, 69, .26), inset 0 1px 1px var(--bar-shine);
+        backdrop-filter: var(--bar-blur);
+        -webkit-backdrop-filter: var(--bar-blur);
+        box-shadow: var(--bar-shadow);
     }
 
     .site-header .theme-toggle {
@@ -6693,9 +6710,9 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
         border: 1px solid var(--bar-edge);
         border-radius: 24px;
         background: var(--menu-glass);
-        backdrop-filter: blur(18px) saturate(1.5);
-        -webkit-backdrop-filter: blur(18px) saturate(1.5);
-        box-shadow: 0 14px 32px rgba(45, 20, 69, .3), inset 0 1px 1px var(--bar-shine);
+        backdrop-filter: var(--bar-blur);
+        -webkit-backdrop-filter: var(--bar-blur);
+        box-shadow: var(--bar-shadow);
         transform: none;
         animation: glass-menu-open .22s ease-out;
     }
@@ -6820,9 +6837,9 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
         border: 1px solid var(--bar-edge);
         border-radius: 33px;
         background: var(--bar-glass);
-        backdrop-filter: blur(18px) saturate(1.5);
-        -webkit-backdrop-filter: blur(18px) saturate(1.5);
-        box-shadow: 0 8px 24px rgba(45, 20, 69, .26), inset 0 1px 1px var(--bar-shine);
+        backdrop-filter: var(--bar-blur);
+        -webkit-backdrop-filter: var(--bar-blur);
+        box-shadow: var(--bar-shadow);
     }
 
     /* !important replaces the wider sizes above, which depend on the number of buttons. */
