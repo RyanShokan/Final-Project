@@ -1,0 +1,67 @@
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+env:
+  # These are identifiers, not passwords. Azure only accepts logins from this repo's main branch.
+  AZURE_CLIENT_ID: 6dd181c5-b768-4e8f-ba5e-d1fe8961f7bd
+  AZURE_TENANT_ID: 3ad9281b-3b08-4693-ada0-23324497ad30
+  AZURE_SUBSCRIPTION_ID: c17948ef-3ae0-4656-96d0-83b346c4ce53
+  RESOURCE_GROUP: fittau-rg
+  APP_NAME: fittau-34493
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Check that the app starts and its pages load
+        env:
+          FITTAU_DATABASE: ${{ runner.temp }}/check.sqlite
+        run: |
+          pip install -q -r requirements.txt
+          python - <<'PY'
+          from app import app
+          client = app.test_client()
+          for url in ("/", "/login", "/register", "/static/style.css"):
+              status = client.get(url).status_code
+              print(url, status)
+              assert status == 200, f"{url} returned {status}"
+          PY
+
+      - name: Build the package
+        run: zip -qr "$RUNNER_TEMP/app.zip" *.py requirements.txt FITTAU.sql static templates -x '*__pycache__*'
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      # The live database is in /home/data, outside the deployed code, so it is not touched.
+      - name: Deploy
+        run: >
+          az webapp deploy --resource-group "$RESOURCE_GROUP" --name "$APP_NAME"
+          --src-path "$RUNNER_TEMP/app.zip" --type zip --track-status false --output none
+
+      - name: Check the live site
+        run: |
+          curl -fsS -o /dev/null -w '%{http_code}\n' --retry 10 --retry-delay 10 --retry-all-errors \
+            --max-time 60 "https://$APP_NAME.azurewebsites.net/login"
