@@ -9,7 +9,6 @@ import sqlite3
 from contextlib import closing
 from datetime import date, datetime, time as dt_time, timedelta
 from functools import wraps
-from pathlib import Path
 
 from flask import Flask, abort, flash, g, redirect, render_template, request, send_file, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -17,6 +16,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from db import (
     get_connection,
     initialize_database,
+    lock_for_booking,
+    resolve_database,
     seed_database_from_sql,
 )
 from report_exports import (
@@ -46,6 +47,7 @@ REGISTRATION_WINDOW_DAYS = 14
 REGULAR_MAX_PARTICIPANTS = 20
 WEEKLY_REGULAR_LIMIT = 3
 MONTHLY_FREE_SPECIAL_LIMIT = 2
+MAX_PRICE = 99_999_999.99  # The most a DECIMAL(10,2) column can hold.
 
 DAY_NAME_TO_SUNDAY_INDEX = {
     "Sunday": 0,
@@ -130,10 +132,7 @@ def compute_end_time_hhmm(raw_start_time, duration_minutes=WORKOUT_DURATION_MINU
 app = Flask(__name__)
 mimetypes.add_type("image/webp", ".webp")
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
-app.config["DATABASE"] = os.environ.get(
-    "FITTAU_DATABASE",
-    str(Path(app.instance_path) / "fittau.sqlite"),
-)
+app.config["DATABASE"] = resolve_database(app.instance_path)
 app.config["ADMIN_EMAILS"] = load_admin_emails()
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = timedelta(days=7)
 initialize_database(app.config["DATABASE"])
@@ -275,7 +274,7 @@ def get_membership_plans_data(connection):
         """
         SELECT plan_name, duration_months, price
         FROM Subscription_Plan
-        ORDER BY duration_months ASC, plan_name COLLATE NOCASE ASC
+        ORDER BY duration_months ASC, LOWER(plan_name) ASC
         """
     ).fetchall()
 
@@ -399,6 +398,9 @@ def parse_special_training_form(form):
     if not math.isfinite(price) or price <= 0:
         return None, "Price must be a valid positive number greater than 0."
 
+    if price > MAX_PRICE:
+        return None, "Price is too high."
+
     return {
         "name": name,
         "difficulty": difficulty,
@@ -463,7 +465,7 @@ def get_admin_dashboard_data(connection):
         LEFT JOIN Trainer_Certification tc ON tc.workout_name = sw.workout_name
         LEFT JOIN Trainer t ON t.trainer_id = tc.trainer_id AND t.removal_date IS NULL
         GROUP BY sw.workout_name, sw.registration_price, sw.difficulty_level, sw.max_participants
-        ORDER BY sw.workout_name COLLATE NOCASE ASC
+        ORDER BY LOWER(sw.workout_name) ASC
         """
     ).fetchall()
     special_trainings = [
@@ -485,7 +487,7 @@ def get_admin_dashboard_data(connection):
         SELECT tc.trainer_id, sw.workout_name
         FROM Trainer_Certification tc
         JOIN Special_Workout sw ON sw.workout_name = tc.workout_name
-        ORDER BY sw.workout_name COLLATE NOCASE ASC
+        ORDER BY LOWER(sw.workout_name) ASC
         """
     ).fetchall()
     trainer_certs = {}
@@ -509,7 +511,7 @@ def get_admin_dashboard_data(connection):
         """
         SELECT trainer_id, first_name, last_name, birth_date, phone_number, removal_date
         FROM Trainer
-        ORDER BY removal_date IS NOT NULL ASC, first_name COLLATE NOCASE ASC, last_name COLLATE NOCASE ASC
+        ORDER BY removal_date IS NOT NULL ASC, LOWER(first_name) ASC, LOWER(last_name) ASC
         """
     ).fetchall()
 
@@ -1288,6 +1290,8 @@ def register():
             return redirect_with_message("register", "invalid_id")
         if not email or "@" not in email or any(character.isspace() for character in email):
             return redirect_with_message("register", "invalid_email")
+        if len(email) > 255:
+            return redirect_with_message("register", "field_too_long")
         if len(password) < 8:
             return redirect_with_message("register", "password_too_short")
         if not is_valid_phone_number(phone_number):
@@ -1675,7 +1679,7 @@ def admin_add_trainer():
                 if cert_rows:
                     connection.executemany(
                         """
-                        INSERT OR IGNORE INTO Trainer_Certification (
+                        INSERT INTO Trainer_Certification (
                             trainer_id, workout_name
                         ) VALUES (?, ?)
                         """,
@@ -1820,7 +1824,11 @@ def admin_assign_workout():
         flash("Invalid slot selection.", "error")
         return admin_section_redirect("workout-assignments")
     slot_day_name, slot_start_time = raw_slot_key.split("|", 1)
-    slot_start_time = format_time_hhmmss(slot_start_time)
+    slot_key = parse_workout_key(workout_date, slot_start_time)
+    if slot_key is None:
+        flash("Invalid slot selection.", "error")
+        return admin_section_redirect("workout-assignments")
+    workout_date, slot_start_time = slot_key
 
     with closing(get_connection(app.config["DATABASE"])) as connection:
         slot = connection.execute(
@@ -1947,7 +1955,10 @@ def admin_replace_workout_trainer(workout_date, start_time):
         flash("Select an active trainer to replace the current assignment.", "error")
         return admin_section_redirect("workout-assignments")
 
-    normalized_start_time = format_time_hhmmss(start_time)
+    workout_key = parse_workout_key(workout_date, start_time)
+    if workout_key is None:
+        flash("Workout not found.", "error")
+        return admin_section_redirect("workout-assignments")
     today = date.today().isoformat()
     with closing(get_connection(app.config["DATABASE"])) as connection:
         workout = connection.execute(
@@ -1958,7 +1969,7 @@ def admin_replace_workout_trainer(workout_date, start_time):
                 ON fs.day_of_week = w.day_of_week AND fs.start_time = w.start_time
             WHERE w.workout_date = ? AND w.start_time = ?
             """,
-            (workout_date, normalized_start_time),
+            workout_key,
         ).fetchone()
         if workout is None:
             flash("Workout not found.", "error")
@@ -1998,7 +2009,7 @@ def admin_replace_workout_trainer(workout_date, start_time):
             SET trainer_id = ?, manager_id = ?
             WHERE workout_date = ? AND start_time = ?
             """,
-            (new_trainer_id, admin_user["id"], workout_date, normalized_start_time),
+            (new_trainer_id, admin_user["id"], *workout_key),
         )
         connection.commit()
 
@@ -2097,6 +2108,10 @@ def admin_update_membership_plan(plan_name):
 
     if not math.isfinite(price) or price < 0:
         flash("Membership price must be a valid non-negative number.", "error")
+        return admin_section_redirect("membership-plans")
+
+    if price > MAX_PRICE:
+        flash("Membership price is too high.", "error")
         return admin_section_redirect("membership-plans")
 
     rounded_price = round(price, 2)
@@ -2589,7 +2604,19 @@ def evaluate_booking(state, start_at, special_price, available_spots, now):
     return {"status": "open", "label": "", "message": "", "amount": amount}
 
 
+def parse_workout_key(workout_date, start_time):
+    """The date and start time that identify a workout, or None if they are not valid."""
+    try:
+        start_at = parse_workout_start(date.fromisoformat(workout_date), start_time)
+    except ValueError:
+        return None
+    return start_at.date().isoformat(), start_at.strftime("%H:%M:%S")
+
+
 def get_workout_for_booking(connection, workout_date, start_time):
+    workout_key = parse_workout_key(workout_date, start_time)
+    if workout_key is None:
+        return None
     return connection.execute(
         """
         SELECT w.workout_date, w.day_of_week, w.start_time, w.workout_name,
@@ -2607,7 +2634,7 @@ def get_workout_for_booking(connection, workout_date, start_time):
         LEFT JOIN Special_Workout sw ON sw.workout_name = w.workout_name
         WHERE w.workout_date = ? AND w.start_time = ?
         """,
-        (workout_date, format_time_hhmmss(start_time)),
+        workout_key,
     ).fetchone()
 
 
@@ -3052,8 +3079,11 @@ def add_to_schedule():
 
     with closing(get_connection(app.config["DATABASE"])) as connection:
         # Lock before checking so two people cannot take the last spot together.
-        connection.execute("BEGIN IMMEDIATE")
-        workout = get_workout_for_booking(connection, workout_date, start_time)
+        workout_key = parse_workout_key(workout_date, start_time)
+        workout = None
+        if workout_key is not None:
+            lock_for_booking(connection, user["id"], *workout_key)
+            workout = get_workout_for_booking(connection, *workout_key)
         if workout is None:
             flash("That workout was not found.", "error")
             return redirect(url_for("workouts"))
@@ -3074,26 +3104,26 @@ def add_to_schedule():
             ))
 
         # Booking a cancelled workout again reuses its row and keeps what was already paid.
-        connection.execute(
+        booked_at = now.strftime("%Y-%m-%d %H:%M:%S")
+        rebooked = connection.execute(
             """
-            INSERT INTO Registration (
-                trainee_id, workout_date, start_time, registration_datetime,
-                registration_status, actual_amount_paid
-            ) VALUES (?, ?, ?, ?, 'active', ?)
-            ON CONFLICT (trainee_id, workout_date, start_time) DO UPDATE SET
-                registration_datetime = excluded.registration_datetime,
-                registration_status = 'active',
-                cancellation_datetime = NULL,
-                actual_amount_paid = actual_amount_paid + excluded.actual_amount_paid
+            UPDATE Registration
+            SET registration_datetime = ?, registration_status = 'active',
+                cancellation_datetime = NULL, actual_amount_paid = actual_amount_paid + ?
+            WHERE trainee_id = ? AND workout_date = ? AND start_time = ?
             """,
-            (
-                user["id"],
-                workout["workout_date"],
-                workout["start_time"],
-                now.strftime("%Y-%m-%d %H:%M:%S"),
-                booking["amount"],
-            ),
-        )
+            (booked_at, booking["amount"], user["id"], *workout_key),
+        ).rowcount
+        if not rebooked:
+            connection.execute(
+                """
+                INSERT INTO Registration (
+                    trainee_id, workout_date, start_time, registration_datetime,
+                    registration_status, actual_amount_paid
+                ) VALUES (?, ?, ?, ?, 'active', ?)
+                """,
+                (user["id"], *workout_key, booked_at, booking["amount"]),
+            )
         connection.commit()
 
     flash(
@@ -3110,6 +3140,10 @@ def cancel_scheduled_workout():
     user = get_current_user()
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     workout_date = request.form.get("workout_date", "").strip()
+    workout_key = parse_workout_key(workout_date, request.form.get("start_time", "").strip())
+    if workout_key is None:
+        flash("Only upcoming workouts in your schedule can be cancelled.", "error")
+        return redirect(url_for("trainee_schedule"))
     # Cancelling keeps the row and the amount paid, because reports need both.
     with closing(get_connection(app.config["DATABASE"])) as connection:
         cancelled = connection.execute(
@@ -3123,8 +3157,7 @@ def cancel_scheduled_workout():
             (
                 now,
                 user["id"],
-                workout_date,
-                format_time_hhmmss(request.form.get("start_time", "").strip()),
+                *workout_key,
                 now,
             ),
         ).rowcount

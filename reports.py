@@ -12,6 +12,7 @@ New members report: a trainee counts once, in the month of their first membershi
 """
 
 import math
+from datetime import timedelta
 
 INCOME_TYPES = {
     "annual": {"label": "Annual memberships", "count_label": "Memberships"},
@@ -24,12 +25,12 @@ PAYMENTS_CTE = """
     WITH payments AS (
         SELECT p.trainee_id,
                CASE sp.duration_months WHEN 12 THEN 'annual' ELSE 'monthly' END AS income_type,
-               strftime('%Y-%m', p.purchase_date) AS month,
+               substr(p.purchase_date, 1, 7) AS month,
                p.actual_amount_paid AS amount
         FROM Purchase p
         JOIN Subscription_Plan sp ON sp.plan_name = p.plan_name
         UNION ALL
-        SELECT r.trainee_id, 'extra', strftime('%Y-%m', r.registration_datetime), r.actual_amount_paid
+        SELECT r.trainee_id, 'extra', substr(r.registration_datetime, 1, 7), r.actual_amount_paid
         FROM Registration r
         WHERE r.actual_amount_paid > 0
     )
@@ -169,8 +170,8 @@ def get_income_report(connection, month, selected_type=None, sort="paid"):
 SPECIAL_CTE = """
     WITH special AS (
         SELECT r.trainee_id, w.workout_name,
-               strftime('%Y-%m', w.workout_date) AS month,
-               strftime('%Y', w.workout_date) AS year
+               substr(w.workout_date, 1, 7) AS month,
+               substr(w.workout_date, 1, 4) AS year
         FROM Registration r
         JOIN Workout w ON w.workout_date = r.workout_date AND w.start_time = r.start_time
         WHERE w.workout_name IS NOT NULL AND r.registration_status = 'active'
@@ -264,9 +265,9 @@ def get_special_workouts_report(connection, year, selected_month=None, selected_
 # Workouts whose end time has passed, with the trainer who taught them.
 TAUGHT_CTE = """
     WITH taught AS (
-        SELECT trainer_id, workout_name, strftime('%Y-%m', workout_date) AS month
+        SELECT trainer_id, workout_name, substr(workout_date, 1, 7) AS month
         FROM Workout
-        WHERE datetime(workout_date || ' ' || start_time, :duration) <= :now
+        WHERE workout_date || ' ' || start_time <= :latest_start
     )
 """
 
@@ -296,7 +297,9 @@ TRAINER_WORKOUTS_SQL = TAUGHT_CTE + """
 
 
 def _taught_params(now, duration_minutes):
-    return {"now": now.strftime("%Y-%m-%d %H:%M:%S"), "duration": f"+{duration_minutes} minutes"}
+    # A workout is over when it started at least one workout length ago.
+    latest_start = now - timedelta(minutes=duration_minutes)
+    return {"latest_start": latest_start.strftime("%Y-%m-%d %H:%M:%S")}
 
 
 def get_taught_months(connection, now, duration_minutes):
@@ -336,7 +339,7 @@ def get_best_trainer_report(connection, month, now, duration_minutes, selected_i
 FIRST_PURCHASE_CTE = """
     WITH first_purchase AS (
         SELECT p.trainee_id, p.plan_name, p.purchase_date,
-               strftime('%Y-%m', p.purchase_date) AS month
+               substr(p.purchase_date, 1, 7) AS month
         FROM Purchase p
         WHERE NOT EXISTS (
             SELECT 1

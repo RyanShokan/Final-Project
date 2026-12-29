@@ -55,7 +55,7 @@ jobs:
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
 
-      # The live database is in /home/data, outside the deployed code, so it is not touched.
+      # The live database is a separate Azure MySQL server, so deploying does not touch it.
       - name: Deploy
         run: >
           az webapp deploy --resource-group "$RESOURCE_GROUP" --name "$APP_NAME"
