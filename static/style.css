@@ -709,13 +709,19 @@ h1 span {
    picture keeps its size while a long form scrolls over it. */
 .scene-stable,
 .scene-meadow,
-.scene-workouts {
+.scene-workouts,
+.scene-schedule,
+.scene-profile,
+.scene-membership {
     isolation: isolate;
 }
 
 .scene-stable::before,
 .scene-meadow::before,
-.scene-workouts::before {
+.scene-workouts::before,
+.scene-schedule::before,
+.scene-profile::before,
+.scene-membership::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -734,6 +740,18 @@ h1 span {
 
 .scene-workouts::before {
     background-image: url("images/5-day-light.webp");
+}
+
+.scene-schedule::before {
+    background-image: url("images/schedule-light.webp");
+}
+
+.scene-profile::before {
+    background-image: url("images/profile-light.png");
+}
+
+.scene-membership::before {
+    background-image: url("images/membership-lake-light.png");
 }
 
 /* The count sits over the horses, so it gets its own label to stay readable. */
@@ -823,6 +841,18 @@ h1 span {
 
 .dark-mode .scene-workouts::before {
     background-image: url("images/5-night.webp");
+}
+
+.dark-mode .scene-schedule::before {
+    background-image: url("images/schedule-dark.png");
+}
+
+.dark-mode .scene-profile::before {
+    background-image: url("images/profile-dark.png");
+}
+
+.dark-mode .scene-membership::before {
+    background-image: url("images/membership-lake-dark.png");
 }
 
 .dark-mode .scene-home {
