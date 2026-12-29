@@ -1,6 +1,7 @@
 import calendar
 import json
 import math
+import mimetypes
 import os
 import re
 import secrets
@@ -127,12 +128,14 @@ def compute_end_time_hhmm(raw_start_time, duration_minutes=WORKOUT_DURATION_MINU
 
 
 app = Flask(__name__)
+mimetypes.add_type("image/webp", ".webp")
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.config["DATABASE"] = os.environ.get(
     "FITTAU_DATABASE",
     str(Path(app.instance_path) / "fittau.sqlite"),
 )
 app.config["ADMIN_EMAILS"] = load_admin_emails()
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = timedelta(days=7)
 initialize_database(app.config["DATABASE"])
 if os.environ.get("FITTAU_SKIP_SEED") != "1":
     seed_database_from_sql(app.config["DATABASE"])

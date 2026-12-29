@@ -731,11 +731,11 @@ h1 span {
 }
 
 .scene-stable::before {
-    background-image: url("images/1-stable.png");
+    background-image: url("images/1-stable.webp");
 }
 
 .scene-meadow::before {
-    background-image: url("images/2-meadow.png");
+    background-image: url("images/2-meadow.webp");
 }
 
 .scene-workouts::before {
@@ -747,11 +747,11 @@ h1 span {
 }
 
 .scene-profile::before {
-    background-image: url("images/profile-light.png");
+    background-image: url("images/profile-light.webp");
 }
 
 .scene-membership::before {
-    background-image: url("images/membership-lake-light.png");
+    background-image: url("images/membership-lake-light.webp");
 }
 
 /* The count sits over the horses, so it gets its own label to stay readable. */
@@ -783,7 +783,7 @@ h1 span {
     /* Just wide enough to reach both window edges from the logo's position. */
     width: min(max(152.5vw - 990px, 74.5vw + 488px), 1950px);
     aspect-ratio: 16 / 9;
-    background: url("images/home-without-logo.png") center / 100% 100% no-repeat;
+    background: url("images/home-without-logo.webp") center / 100% 100% no-repeat;
     -webkit-mask: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%), var(--fade-sides);
     -webkit-mask-composite: source-in;
     mask: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%), var(--fade-sides);
@@ -836,7 +836,7 @@ h1 span {
 }
 
 .dark-mode .scene-meadow::before {
-    background-image: url("images/2-meadow-dark.png");
+    background-image: url("images/2-meadow-dark.webp");
 }
 
 .dark-mode .scene-workouts::before {
@@ -844,15 +844,15 @@ h1 span {
 }
 
 .dark-mode .scene-schedule::before {
-    background-image: url("images/schedule-dark.png");
+    background-image: url("images/schedule-dark.webp");
 }
 
 .dark-mode .scene-profile::before {
-    background-image: url("images/profile-dark.png");
+    background-image: url("images/profile-dark.webp");
 }
 
 .dark-mode .scene-membership::before {
-    background-image: url("images/membership-lake-dark.png");
+    background-image: url("images/membership-lake-dark.webp");
 }
 
 .dark-mode .scene-home {
@@ -860,11 +860,11 @@ h1 span {
 }
 
 .dark-mode .scene-home .hero-art::before {
-    background-image: url("images/home-dark-without-logo.png");
+    background-image: url("images/home-dark-without-logo.webp");
 }
 
 .dark-mode .brand-image {
-    content: url("images/logo-dark.png");
+    content: url("images/logo-dark.webp");
 }
 
 /* Light text wherever it sits straight on the night background. */
@@ -5105,7 +5105,7 @@ html .scene-workouts .has-cutout .workout-type-sentence {
 /* The regular workout: a wide scene on the right side of the card, one picture per theme.
    The light picture has a solid background, so its edges are faded into the card. */
 .scene-workouts {
-    --regular-scene: url("images/regular-light-card.png");
+    --regular-scene: url("images/regular-light-card.webp");
     --regular-scene-mask: linear-gradient(90deg, transparent 0%, #000 45%);
 }
 
