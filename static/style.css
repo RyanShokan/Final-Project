@@ -335,40 +335,6 @@ a {
     top: calc(100% + 50px);
 }
 
-/* More than five buttons make the bar two rows tall, so the horse grows with it. */
-@media (min-width: 1280px) and (max-width: 1780px) {
-    .site-header-inner:has(.nav-btn:nth-child(6)) .account-menu:has(.account-horse) {
-        --horse-width: 250px;
-        --horse-height: 168px;
-    }
-}
-
-/* Here the buttons sit right under the horse, so it must not cover them. */
-@media (max-width: 1000px) {
-    .account-menu:has(.account-horse) {
-        --horse-width: 132px;
-        --horse-height: 84px;
-    }
-
-    .account-horse {
-        top: calc(50% - 4px);
-    }
-
-    .account-menu:has(.account-horse) .account-dropdown {
-        top: calc(100% + 30px);
-        right: 0;
-        left: auto;
-        transform: none;
-        animation: none;
-    }
-
-    .account-menu:has(.account-horse) .account-dropdown::before {
-        left: auto;
-        right: 58px;
-        transform: rotate(45deg);
-    }
-}
-
 .account-dropdown {
     position: absolute;
     top: calc(100% + 20px);
@@ -784,7 +750,8 @@ h1 span {
 .scene-workouts,
 .scene-schedule,
 .scene-profile,
-.scene-membership {
+.scene-membership,
+.scene-icon {
     isolation: isolate;
 }
 
@@ -793,7 +760,8 @@ h1 span {
 .scene-workouts::before,
 .scene-schedule::before,
 .scene-profile::before,
-.scene-membership::before {
+.scene-membership::before,
+.scene-icon::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -824,6 +792,10 @@ h1 span {
 
 .scene-membership::before {
     background-image: url("images/membership-lake-light.webp");
+}
+
+.scene-icon::before {
+    background-image: url("images/3-portraits.webp");
 }
 
 /* The count sits over the horses, so it gets its own label to stay readable. */
@@ -925,6 +897,10 @@ h1 span {
 
 .dark-mode .scene-membership::before {
     background-image: url("images/membership-lake-dark.webp");
+}
+
+.dark-mode .scene-icon::before {
+    background-image: url("images/3-portraits-dark.webp");
 }
 
 .dark-mode .scene-home {
@@ -1967,47 +1943,6 @@ h1.profile-title {
         background-color var(--transition-ui),
         border-color var(--transition-ui),
         box-shadow var(--transition-ui);
-}
-
-/* The Admin Console has up to eight buttons, so they sit closer together. */
-.site-header-inner:has(.nav-btn:nth-child(6)) {
-    width: min(1560px, calc(100% - 48px));
-    gap: 12px;
-}
-
-.header-nav:has(.nav-btn:nth-child(6)) {
-    gap: 5px;
-}
-
-.header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
-    padding: 9px 8px;
-    font-size: .98rem;
-    gap: 5px;
-}
-
-.header-nav:has(.nav-btn:nth-child(6)) .nav-btn.is-active {
-    padding: 8px 7px;
-}
-
-/* Smaller laptops: trim the spacing so the buttons stay on one row. */
-@media (min-width: 981px) and (max-width: 1360px) {
-    .site-header-inner {
-        gap: 12px;
-    }
-
-    .header-nav {
-        gap: 6px;
-    }
-
-    .nav-btn {
-        padding: 10px 12px;
-        font-size: 1.02rem;
-        gap: 7px;
-    }
-
-    .nav-btn.is-active {
-        padding: 9px 11px;
-    }
 }
 
 .btn-inline-icon {
@@ -5281,208 +5216,6 @@ html:not(.dark-mode) .workout-accordion[data-category="regular"] .workout-toggle
     z-index: 3;
 }
 
-/* Top bar: every button is the same size. The equal grid columns take the width of the longest label. */
-.header-nav {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    width: max-content;
-    max-width: 100%;
-    justify-self: center;
-}
-
-.site-header .nav-btn,
-.site-header .nav-action:not(.theme-toggle) {
-    min-width: 156px;
-    font-size: 1.1rem;
-}
-
-.header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
-    min-width: 0;
-    font-size: .98rem;
-}
-
-@media (max-width: 1799px) {
-    .header-nav:has(.nav-btn:nth-child(8)) {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
-
-@media (min-width: 1800px) {
-    .site-header-inner:has(.nav-btn:nth-child(8)) {
-        width: min(1760px, calc(100% - 48px));
-    }
-}
-
-@media (max-width: 1500px) {
-    .site-header .nav-btn,
-    .site-header .nav-action:not(.theme-toggle) {
-        min-width: 132px;
-        padding-inline: 10px;
-        font-size: 1.02rem;
-    }
-
-    .header-nav {
-        gap: 6px;
-    }
-
-    .header-nav:has(.nav-btn:nth-child(6)) {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(4, 1fr);
-    }
-
-    .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
-        padding-inline: 8px;
-        font-size: .98rem;
-    }
-}
-
-@media (min-width: 981px) and (max-width: 1260px) {
-    .header-nav:has(.nav-btn:nth-child(4)) {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .header-nav:has(.nav-btn:nth-child(5)) {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
-@media (max-width: 980px) {
-    .header-nav {
-        justify-self: stretch;
-        width: auto;
-        grid-auto-columns: minmax(0, max-content);
-    }
-
-    .header-nav:has(.nav-btn:nth-child(4)) {
-        grid-auto-columns: 1fr;
-    }
-
-    .site-header .nav-btn {
-        padding-inline: 6px;
-    }
-}
-
-@media (max-width: 760px) {
-    .header-nav:has(.nav-btn:nth-child(4)) {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .header-nav:has(.nav-btn:nth-child(5)) {
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-    .header-nav:has(.nav-btn:nth-child(6)) {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (max-width: 560px) {
-    .header-nav {
-        grid-auto-columns: 1fr;
-    }
-
-    .site-header .nav-btn {
-        min-width: 0;
-        padding-inline: 4px;
-        font-size: .92rem;
-    }
-
-    .site-header .nav-action:not(.theme-toggle) {
-        min-width: 76px;
-        padding-inline: 3px;
-        font-size: .85rem;
-        letter-spacing: 0;
-    }
-}
-
-@media (max-width: 374px) {
-    .header-nav:has(.nav-btn:nth-child(5)) {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-/* The Admin Console buttons on narrow screens. */
-@media (min-width: 981px) and (max-width: 1100px) {
-    .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
-        padding-inline: 3px;
-        font-size: .94rem;
-    }
-}
-
-@media (min-width: 561px) and (max-width: 760px) {
-    .header-nav:has(.nav-btn:nth-child(6)) {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
-@media (max-width: 560px) {
-    .site-header-inner:has(.nav-btn:nth-child(6)) {
-        width: calc(100% - 24px);
-        gap: 8px;
-    }
-
-    .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
-        padding-inline: 4px;
-        font-size: .92rem;
-    }
-}
-
-@media (min-width: 561px) and (max-width: 640px) {
-    .site-header .nav-btn,
-    .site-header .nav-action:not(.theme-toggle) {
-        min-width: 112px;
-        padding-inline: 4px;
-        font-size: .95rem;
-    }
-}
-
-/* Admin menus with the Reports button: five buttons sit next to the Admin badge, and nine take two rows. */
-.site-header-inner:has(.role-badge):has(.nav-btn:nth-child(5)) {
-    width: min(1560px, calc(100% - 48px));
-    gap: 12px;
-}
-
-.site-header-inner:has(.role-badge) .header-nav:has(.nav-btn:nth-child(5)) .nav-btn {
-    min-width: 0;
-    padding-inline: 6px;
-    font-size: .98rem;
-    gap: 5px;
-}
-
-@media (min-width: 1401px) {
-    .site-header .header-nav:has(.nav-btn:nth-child(9)) {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(5, 1fr);
-    }
-}
-
-@media (max-width: 1400px) {
-    .site-header-inner:has(.role-badge) .header-nav:has(.nav-btn:nth-child(5)):not(:has(.nav-btn:nth-child(6))) {
-        grid-auto-flow: row;
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
-@media (max-width: 560px) {
-    .site-header-inner:has(.role-badge):has(.nav-btn:nth-child(5)) {
-        width: calc(100% - 24px);
-        gap: 8px;
-    }
-
-    .site-header-inner:has(.role-badge) .header-nav:has(.nav-btn:nth-child(5)):not(:has(.nav-btn:nth-child(6))) {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .site-header-inner:has(.role-badge) .header-nav:has(.nav-btn:nth-child(5)) .nav-btn {
-        padding-inline: 4px;
-        font-size: .92rem;
-    }
-}
-
 /* Admin reports page */
 /* Lets wide tables scroll inside their card instead of stretching the page. */
 .admin-sections > .profile-card {
@@ -6752,6 +6485,316 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
     }
 }
 
+/* The top bar is a floating sheet of frosted glass. On phones, the bottom bar uses the same glass. */
+@media screen {
+    .site-header {
+        --bar-glass: linear-gradient(180deg, rgba(255, 255, 255, .74) 0%, rgba(243, 230, 253, .8) 100%);
+        --bar-edge: rgba(255, 255, 255, .85);
+        --bar-shine: rgba(255, 255, 255, .9);
+        --bar-text: #38234A;
+        --bar-active: #56238F;
+        --bar-active-bg: rgba(118, 80, 160, .2);
+        --bar-hover-bg: rgba(118, 80, 160, .1);
+        --menu-glass: linear-gradient(180deg, rgba(255, 255, 255, .9) 0%, rgba(243, 230, 253, .92) 100%);
+        border: 0;
+        background: none;
+        box-shadow: none;
+        /* A blurred header would hold the phone's bottom bar inside itself instead of letting it sit on
+           the screen edge, so the glass is a layer behind the header. */
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .dark-mode .site-header {
+        --bar-glass: linear-gradient(180deg, rgba(92, 66, 128, .72) 0%, rgba(66, 38, 100, .8) 100%);
+        --bar-edge: rgba(226, 212, 240, .3);
+        --bar-shine: rgba(255, 255, 255, .22);
+        --bar-text: #F3EBFA;
+        --bar-active: #F4DF9A;
+        --bar-active-bg: rgba(255, 255, 255, .17);
+        --bar-hover-bg: rgba(255, 255, 255, .09);
+        --menu-glass: linear-gradient(180deg, rgba(66, 42, 98, .93) 0%, rgba(50, 28, 78, .95) 100%);
+    }
+
+    .site-header::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border: 1px solid var(--bar-edge);
+        border-radius: 38px;
+        background: var(--bar-glass);
+        backdrop-filter: blur(18px) saturate(1.5);
+        -webkit-backdrop-filter: blur(18px) saturate(1.5);
+        box-shadow: 0 8px 24px rgba(45, 20, 69, .26), inset 0 1px 1px var(--bar-shine);
+    }
+
+    .site-header .theme-toggle {
+        border-color: transparent;
+        background: none;
+    }
+
+    .site-header .theme-toggle .nav-btn-icon {
+        stroke: var(--bar-text);
+    }
+
+    /* Log in and Get Started look like the page buttons. */
+    .site-header .nav-action:not(.theme-toggle) {
+        border: 0;
+        border-radius: 24px;
+        background: none;
+        box-shadow: none;
+        color: var(--bar-text);
+        font-weight: 500;
+        letter-spacing: normal;
+        text-transform: none;
+    }
+
+    .site-header .nav-action:not(.theme-toggle):is(:hover, :active) {
+        background: var(--bar-hover-bg);
+    }
+
+    .site-header .nav-action:not(.theme-toggle) .nav-btn-icon {
+        width: 19px;
+        height: 19px;
+        stroke: currentColor;
+    }
+
+    .site-header .role-badge {
+        border-color: var(--bar-active);
+        background: var(--bar-active-bg);
+        color: var(--bar-active);
+    }
+}
+
+/* Computers and tablets */
+@media screen and (min-width: 761px) {
+    .site-header {
+        top: 26px;
+        width: calc(100% - 40px);
+        max-width: 1480px;
+        min-height: 76px;
+        margin: 0 auto;
+    }
+
+    /* The equal side columns keep the page buttons in the middle of the bar. */
+    .site-header .site-header-inner {
+        grid-template-columns: 1fr auto 1fr;
+        gap: 12px;
+        width: 100%;
+        min-height: 76px;
+        padding: 8px 26px 8px 22px;
+    }
+
+    .site-header .header-brand {
+        justify-self: start;
+    }
+
+    html:not(.dark-mode) .brand-wordmark {
+        background: none;
+        color: var(--bar-active);
+    }
+
+    .site-header .header-nav {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 4px;
+    }
+
+    .site-header .nav-btn {
+        padding: 10px 18px;
+        border: 0;
+        border-radius: 24px;
+        background: none;
+        box-shadow: none;
+        color: var(--bar-text);
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    .site-header .nav-btn .nav-btn-icon {
+        width: 19px;
+        height: 19px;
+        stroke: currentColor;
+    }
+
+    .site-header :is(.nav-btn, .theme-toggle):hover {
+        background: var(--bar-hover-bg);
+    }
+
+    .site-header .nav-btn.is-active {
+        background: var(--bar-active-bg);
+        color: var(--bar-active);
+        font-weight: 600;
+    }
+
+    .site-header .theme-toggle {
+        border-radius: 50%;
+    }
+
+    .site-header .nav-action:not(.theme-toggle) {
+        gap: 9px;
+        padding: 10px 18px;
+        font-size: 1rem;
+    }
+
+    .site-header .header-actions {
+        gap: 4px;
+    }
+
+    .site-header .role-badge {
+        margin-right: 6px;
+    }
+
+    /* The Admin Console has more than five buttons, so they sit in two rows of equal columns. */
+    .site-header .header-nav:has(.nav-btn:nth-child(6)) {
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+    }
+
+    .site-header .header-nav:has(.nav-btn:nth-child(9)) {
+        grid-template-columns: repeat(5, auto);
+    }
+
+    .site-header .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        min-height: 42px;
+        padding-inline: 14px;
+    }
+
+    /* The menu hangs from the bar itself, so it stays just below it at every bar height. */
+    .site-header .account-menu {
+        position: static;
+        margin-right: 0;
+    }
+
+    .site-header .account-menu:has(.account-horse) {
+        --horse-width: 144px;
+        --horse-height: 90px;
+    }
+
+    .site-header .account-horse {
+        top: calc(50% - 8px);
+    }
+
+    html:not(.dark-mode) .account-horse {
+        filter: drop-shadow(0 3px 4px rgba(45, 20, 69, .3));
+    }
+
+    .site-header .account-menu .account-dropdown {
+        top: calc(100% + 8px);
+        right: 26px;
+        left: auto;
+        width: 224px;
+        /* On short screens the menu scrolls, so Log out can always be reached. */
+        max-height: calc(100dvh - 104px);
+        overflow-y: auto;
+        padding: 14px 10px 10px;
+        gap: 2px;
+        border: 1px solid var(--bar-edge);
+        border-radius: 24px;
+        background: var(--menu-glass);
+        backdrop-filter: blur(18px) saturate(1.5);
+        -webkit-backdrop-filter: blur(18px) saturate(1.5);
+        box-shadow: 0 14px 32px rgba(45, 20, 69, .3), inset 0 1px 1px var(--bar-shine);
+        transform: none;
+        animation: glass-menu-open .22s ease-out;
+    }
+
+    .site-header .account-dropdown::before {
+        display: none;
+    }
+
+    .site-header .account-identity {
+        padding: 2px 10px 8px;
+        text-align: left;
+    }
+
+    .site-header .account-identity strong {
+        color: var(--bar-active);
+    }
+
+    .site-header .account-identity span {
+        color: var(--bar-text);
+    }
+
+    .site-header .account-link {
+        min-height: 42px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 16px;
+        background: none;
+        box-shadow: none;
+        color: var(--bar-text);
+        font-size: .95rem;
+    }
+
+    .site-header .account-link:hover {
+        background: var(--bar-active-bg);
+    }
+
+    .site-header .account-link .nav-btn-icon {
+        width: 18px;
+        height: 18px;
+        stroke: var(--bar-active);
+    }
+}
+
+@keyframes glass-menu-open {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+/* Smaller laptops: trim the spacing so the buttons stay on one row. */
+@media screen and (min-width: 761px) and (max-width: 1340px) {
+    .site-header .nav-btn,
+    .site-header .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        gap: 6px;
+        padding-inline: 10px;
+        font-size: .95rem;
+    }
+
+    .site-header .header-nav {
+        gap: 2px;
+    }
+}
+
+@media screen and (min-width: 761px) and (max-width: 1160px) {
+    .site-header .brand-wordmark {
+        display: none;
+    }
+}
+
+@media screen and (min-width: 981px) and (max-width: 1060px) {
+    .site-header .nav-btn,
+    .site-header .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        padding-inline: 7px;
+    }
+}
+
+/* Tablets: the page buttons get their own row under the logo. */
+@media screen and (min-width: 761px) and (max-width: 980px) {
+    .site-header {
+        top: 12px;
+    }
+
+    .site-header .site-header-inner {
+        grid-template-columns: auto auto;
+        row-gap: 6px;
+    }
+
+    .site-header .brand-wordmark {
+        display: block;
+    }
+
+    .site-header .header-nav {
+        justify-self: center;
+        padding-top: 0;
+        border-top: 0;
+    }
+}
+
 /* Phones: the page buttons move from the top bar to a floating glass bar at the bottom of the screen,
    and the top bar becomes a matching one.
    The second condition is a phone held sideways. */
@@ -6765,40 +6808,11 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
     }
 
     .site-header {
-        --bar-glass: linear-gradient(180deg, rgba(255, 255, 255, .74) 0%, rgba(243, 230, 253, .8) 100%);
-        --bar-edge: rgba(255, 255, 255, .85);
-        --bar-shine: rgba(255, 255, 255, .9);
-        --bar-text: #38234A;
-        --bar-active: #56238F;
-        --bar-active-bg: rgba(118, 80, 160, .2);
         top: 12px;
         width: calc(100% - 24px);
         max-width: 560px;
         min-height: 66px;
         margin: 0 auto;
-        border: 0;
-        background: none;
-        box-shadow: none;
-        /* A blurred header would hold the bottom bar inside itself instead of letting it sit on the
-           screen edge, so the glass is a layer behind the header. */
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-    }
-
-    .dark-mode .site-header {
-        --bar-glass: linear-gradient(180deg, rgba(92, 66, 128, .72) 0%, rgba(66, 38, 100, .8) 100%);
-        --bar-edge: rgba(226, 212, 240, .3);
-        --bar-shine: rgba(255, 255, 255, .22);
-        --bar-text: #F3EBFA;
-        --bar-active: #F4DF9A;
-        --bar-active-bg: rgba(255, 255, 255, .17);
-    }
-
-    .site-header::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
     }
 
     .site-header::before,
@@ -6829,13 +6843,9 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
         color: var(--bar-active);
     }
 
-    .site-header .theme-toggle {
-        border-color: transparent;
-        background: none;
-    }
-
-    .site-header .theme-toggle .nav-btn-icon {
-        stroke: var(--bar-text);
+    /* The phone's top bar has no room for these icons. */
+    .site-header .nav-action:not(.theme-toggle) .nav-btn-icon {
+        display: none;
     }
 
     /* Log in and Get started stay on one row, so the bar keeps its height. */
@@ -6847,20 +6857,12 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
         min-width: 0;
         padding: 6px 9px;
         font-size: .76rem;
-        border-color: var(--bar-active);
         border-radius: 22px;
-        background: var(--bar-active-bg);
-        box-shadow: none;
-        color: var(--bar-active);
-    }
-
-    .site-header .role-badge {
-        border-color: var(--bar-active);
-        background: var(--bar-active-bg);
-        color: var(--bar-active);
+        letter-spacing: 0;
     }
 
     .site-header .account-menu {
+        position: relative;
         margin-right: 0;
     }
 
@@ -6913,6 +6915,7 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
         flex-wrap: wrap;
         align-content: center;
         justify-content: center;
+        justify-self: stretch;
         gap: 0 !important;
         width: auto;
         max-width: 560px;
