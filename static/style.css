@@ -297,6 +297,78 @@ a {
     box-shadow: 0 0 18px rgba(212, 175, 55, .52);
 }
 
+/* A chosen horse replaces the circle. It is taller than the bar, so it crosses both gold lines,
+   but only the summary takes up room and the bar keeps its height. */
+.account-menu:has(.account-horse) {
+    --horse-width: 200px;
+    --horse-height: 124px;
+    margin-right: 0;
+}
+
+.account-menu .account-avatar.has-horse {
+    position: relative;
+    width: var(--horse-width);
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    box-shadow: none;
+}
+
+.account-horse {
+    position: absolute;
+    top: calc(50% + 6px);
+    left: 0;
+    width: 100%;
+    height: var(--horse-height);
+    object-fit: contain;
+    transform: translateY(-50%);
+    filter: drop-shadow(0 0 3px rgba(240, 212, 130, .7)) drop-shadow(0 0 8px rgba(226, 186, 80, .7));
+    transition: transform var(--transition-ui);
+}
+
+.account-avatar.has-horse:hover .account-horse,
+.account-menu[open] .account-horse {
+    transform: translateY(-50%) scale(1.04);
+}
+
+.account-menu:has(.account-horse) .account-dropdown {
+    top: calc(100% + 50px);
+}
+
+/* More than five buttons make the bar two rows tall, so the horse grows with it. */
+@media (min-width: 1280px) and (max-width: 1780px) {
+    .site-header-inner:has(.nav-btn:nth-child(6)) .account-menu:has(.account-horse) {
+        --horse-width: 250px;
+        --horse-height: 168px;
+    }
+}
+
+/* Here the buttons sit right under the horse, so it must not cover them. */
+@media (max-width: 1000px) {
+    .account-menu:has(.account-horse) {
+        --horse-width: 132px;
+        --horse-height: 84px;
+    }
+
+    .account-horse {
+        top: calc(50% - 4px);
+    }
+
+    .account-menu:has(.account-horse) .account-dropdown {
+        top: calc(100% + 30px);
+        right: 0;
+        left: auto;
+        transform: none;
+        animation: none;
+    }
+
+    .account-menu:has(.account-horse) .account-dropdown::before {
+        left: auto;
+        right: 58px;
+        transform: rotate(45deg);
+    }
+}
+
 .account-dropdown {
     position: absolute;
     top: calc(100% + 20px);
@@ -6549,5 +6621,133 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
 
     .help-panel {
         padding: 20px;
+    }
+}
+
+/* Icon page */
+.icon-main {
+    width: min(100% - 40px, 820px);
+}
+
+.icon-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.icon-option {
+    position: relative;
+    display: grid;
+    flex: 0 1 162px;
+    place-items: center;
+    aspect-ratio: 1;
+    padding: 12px;
+    border: 2px solid rgba(118, 87, 125, .3);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .6);
+    cursor: pointer;
+    transition: border-color var(--transition-ui), background-color var(--transition-ui), box-shadow var(--transition-ui);
+}
+
+.dark-mode .icon-option {
+    border-color: rgba(226, 212, 226, .42);
+    background: rgba(255, 255, 255, .14);
+}
+
+/* The whole box is the radio button, so its circle is not shown. */
+.icon-option input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.icon-option img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.icon-option:hover,
+.icon-option:has(:checked) {
+    border-color: var(--gold-accent);
+}
+
+.icon-option:has(:checked) {
+    background: rgba(255, 255, 255, .92);
+    box-shadow: 0 0 0 2px var(--gold-accent), 0 0 18px rgba(212, 175, 55, .45);
+}
+
+.icon-option:has(:focus-visible) {
+    outline: 3px solid var(--purple);
+    outline-offset: 4px;
+}
+
+@media (max-width: 560px) {
+    .icon-options {
+        gap: 10px;
+    }
+
+    .icon-option {
+        flex-basis: calc(50% - 5px);
+    }
+}
+
+/* Sign-up: one row of horses that scrolls sideways. The half-visible one shows there are more. */
+.icon-row-field {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.icon-row {
+    --icons-visible: 5.5;
+    display: flex;
+    gap: 10px;
+    padding: 4px 4px 8px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-accent) transparent;
+}
+
+.icon-row .icon-option {
+    flex: 0 0 calc((100% - 50px) / var(--icons-visible));
+    height: clamp(56px, 10vh, 92px);
+    padding: 6px;
+    aspect-ratio: auto;
+    border-radius: 12px;
+    scroll-snap-align: start;
+}
+
+.icon-row .icon-option img {
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+}
+
+.icon-row .icon-option:has(:focus-visible) {
+    outline-width: 2px;
+    outline-offset: 1px;
+}
+
+@media (max-width: 760px) {
+    .icon-row {
+        --icons-visible: 3.5;
+    }
+
+    .icon-row .icon-option {
+        flex-basis: calc((100% - 30px) / var(--icons-visible));
     }
 }

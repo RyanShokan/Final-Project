@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Sign up | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=80) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=86) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
     <script src="{{ url_for('static', filename='birthdate-picker.js', v=1) }}" defer></script>
@@ -118,6 +118,18 @@
                         </div>
                     </div>
                 </div>
+
+                <fieldset class="icon-row-field">
+                    <legend class="form-section-label">Choose your icon <span class="field-hint">(optional)</span></legend>
+                    <div class="icon-row">
+                        {% for image, name in horses.items() %}
+                            <label class="icon-option">
+                                <input type="radio" name="icon" value="{{ image }}">
+                                <img src="{{ url_for('static', filename='images/horses/' ~ image) }}" alt="{{ name }}">
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
 
                 <div class="health-declaration">
                     <div>

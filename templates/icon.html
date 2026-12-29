@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2D1445">
+    <title>Icon | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=86) }}">
+    <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
+    <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
+</head>
+<body>
+    {% set nav = get_page_navigation('icon') %}
+    {% include 'partials/navbar.html' %}
+
+    <main class="auth-main icon-main">
+        <section class="auth-panel" aria-labelledby="icon-heading">
+            <p class="eyebrow">Your Account</p>
+            <h1 class="auth-title" id="icon-heading">Choose your icon</h1>
+            <p class="auth-description">
+                Pick a horse and press Apply. It will appear at the top of every page.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <p class="form-message {{ 'form-success' if category == 'success' else 'form-error' }}" role="{{ 'status' if category == 'success' else 'alert' }}" aria-live="polite">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            {% endwith %}
+
+            <form class="auth-form" method="post" action="{{ url_for('icon_page') }}">
+                <fieldset class="icon-options" aria-label="Horse">
+                    {% for image, name in horses.items() %}
+                        <label class="icon-option">
+                            <input type="radio" name="icon" value="{{ image }}" required{% if image == user_icon %} checked{% endif %}>
+                            <img src="{{ url_for('static', filename='images/horses/' ~ image) }}" alt="{{ name }}">
+                        </label>
+                    {% endfor %}
+                </fieldset>
+                <button class="button button-primary" type="submit">Apply</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

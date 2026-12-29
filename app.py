@@ -40,6 +40,8 @@ from reports import (
     get_taught_months,
 )
 
+from user_icons import HORSES, get_icon, resolve_icons_file, save_icon
+
 
 DEFAULT_ADMIN_EMAILS = ("ryanshowgan2003@gmail.com",)
 WORKOUT_DURATION_MINUTES = 60
@@ -133,6 +135,7 @@ app = Flask(__name__)
 mimetypes.add_type("image/webp", ".webp")
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.config["DATABASE"] = resolve_database(app.instance_path)
+app.config["USER_ICONS_FILE"] = resolve_icons_file(app.instance_path)
 app.config["ADMIN_EMAILS"] = load_admin_emails()
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = timedelta(days=7)
 initialize_database(app.config["DATABASE"])
@@ -748,7 +751,7 @@ def admin_section_redirect(section_key):
 
 
 # Links in the avatar dropdown; each is still filtered by the button's allowed_roles.
-ACCOUNT_MENU_ITEMS = ("profile", "my_schedule", "admin_console", "purchase", "change_password")
+ACCOUNT_MENU_ITEMS = ("profile", "my_schedule", "admin_console", "purchase", "change_password", "icon")
 
 PAGE_NAV_CONFIG = {
     "home": {
@@ -924,10 +927,11 @@ PAGE_NAV_CONFIG = {
     },
 }
 
-# The help guide keeps the homepage buttons, with none of them marked as the current page.
-PAGE_NAV_CONFIG["help"] = {
-    role: {**rule, "active": None} for role, rule in PAGE_NAV_CONFIG["home"].items()
-}
+# These pages keep the homepage buttons, with none of them marked as the current page.
+for page in ("help", "icon"):
+    PAGE_NAV_CONFIG[page] = {
+        role: {**rule, "active": None} for role, rule in PAGE_NAV_CONFIG["home"].items()
+    }
 
 
 def get_user_nav_role(user):
@@ -998,6 +1002,15 @@ def build_nav_button_catalog(page_id):
             "label": "Password",
             "href": url_for("change_password"),
             "icon": "password",
+            "variant": "nav",
+            "method": "get",
+            "allowed_roles": authenticated_roles,
+        },
+        "icon": {
+            "id": "icon",
+            "label": "Icon",
+            "href": url_for("icon_page"),
+            "icon": "horseshoe",
             "variant": "nav",
             "method": "get",
             "allowed_roles": authenticated_roles,
@@ -1173,6 +1186,7 @@ def inject_template_context():
     user = get_current_user()
     return {
         "current_user": user,
+        "user_icon": get_icon(app.config["USER_ICONS_FILE"], user["id"]) if user else None,
         "is_admin": bool(user and user["role"] == "admin"),
         "get_page_navigation": get_page_navigation,
     }
@@ -1186,6 +1200,20 @@ def home():
 @app.route("/help")
 def help_guide():
     return render_template("help.html")
+
+
+@app.route("/icon", methods=["GET", "POST"])
+@login_required
+def icon_page():
+    if request.method == "POST":
+        image = request.form.get("icon", "")
+        if image not in HORSES:
+            flash("Please choose one of the horses.", "error")
+        else:
+            save_icon(app.config["USER_ICONS_FILE"], get_current_user()["id"], image)
+            flash("Your icon has been updated.", "success")
+        return redirect(url_for("icon_page"))
+    return render_template("icon.html", horses=HORSES)
 
 
 # Messages shown above the login and sign-up forms: (text, category).
@@ -1372,9 +1400,18 @@ def register():
                 connection.commit()
         except sqlite3.IntegrityError:
             return redirect_with_message("register", "account_exists")
+
+        # The icon is kept outside the database, so it is saved only once the user exists.
+        icon = request.form.get("icon", "")
+        if icon in HORSES:
+            try:
+                save_icon(app.config["USER_ICONS_FILE"], id_number, icon)
+            except (OSError, ValueError):
+                # The account is ready; the user can still choose an icon after logging in.
+                app.logger.exception("Could not save the icon chosen at sign-up")
         return redirect_with_message("login", "account_created")
 
-    return render_template("register.html")
+    return render_template("register.html", horses=HORSES)
 
 
 @app.route("/profile")
