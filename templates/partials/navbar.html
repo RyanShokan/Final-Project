@@ -104,7 +104,8 @@
                         {% if item.section_id %}data-section-target="{{ item.section_id }}"{% endif %}
                     >
                         {% if item.icon %}{{ nav_icon(item.icon) }}{% endif %}
-                        <span>{{ item.label }}</span>
+                        <span class="nav-label">{{ item.label }}</span>
+                        <span class="nav-label-short">{{ item.short_label or item.label }}</span>
                     </a>
                 {% endfor %}
             </nav>

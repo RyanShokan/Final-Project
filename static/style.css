@@ -6751,3 +6751,165 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
         flex-basis: calc((100% - 30px) / var(--icons-visible));
     }
 }
+
+/* Phones: the page buttons move from the top bar to a floating bar at the bottom of the screen.
+   The second condition is a phone held sideways. */
+.nav-label-short {
+    display: none;
+}
+
+@media screen and (max-width: 760px), screen and (max-width: 980px) and (max-height: 500px) and (pointer: coarse) {
+    /* A blurred header would hold the bar inside itself instead of letting it sit on the screen edge. */
+    .site-header {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    body:has(.header-nav) {
+        --bar-glass: linear-gradient(180deg, rgba(255, 255, 255, .74) 0%, rgba(243, 230, 253, .8) 100%);
+        --bar-edge: rgba(255, 255, 255, .85);
+        --bar-shine: rgba(255, 255, 255, .9);
+        --bar-text: #38234A;
+        --bar-active: #56238F;
+        --bar-active-bg: rgba(118, 80, 160, .2);
+        --bottom-bar-height: 66px;
+        padding-bottom: calc(var(--bottom-bar-height) + 32px);
+    }
+
+    .dark-mode body:has(.header-nav) {
+        --bar-glass: linear-gradient(180deg, rgba(92, 66, 128, .72) 0%, rgba(66, 38, 100, .8) 100%);
+        --bar-edge: rgba(226, 212, 240, .3);
+        --bar-shine: rgba(255, 255, 255, .22);
+        --bar-text: #F3EBFA;
+        --bar-active: #F4DF9A;
+        --bar-active-bg: rgba(255, 255, 255, .17);
+    }
+
+    /* The Admin Console has more than five buttons, so its bar has two rows. */
+    body:has(.nav-btn:nth-child(6)) {
+        --bottom-bar-height: 116px;
+    }
+
+    .site-header .header-nav {
+        position: fixed;
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        align-content: center;
+        justify-content: center;
+        gap: 0 !important;
+        width: auto;
+        max-width: 560px;
+        height: var(--bottom-bar-height);
+        margin: 0 auto;
+        padding: 4px;
+        border: 1px solid var(--bar-edge);
+        border-radius: 33px;
+        background: var(--bar-glass);
+        backdrop-filter: blur(18px) saturate(1.5);
+        -webkit-backdrop-filter: blur(18px) saturate(1.5);
+        box-shadow: 0 8px 24px rgba(45, 20, 69, .26), inset 0 1px 1px var(--bar-shine);
+    }
+
+    /* !important replaces the many top-bar sizes above, which depend on the number of buttons. */
+    .site-header .nav-btn {
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: 5px !important;
+        min-width: 0 !important;
+        min-height: 56px;
+        padding: 4px 1px !important;
+        border: 0;
+        border-radius: 28px;
+        background: none;
+        box-shadow: none;
+        color: var(--bar-text);
+        font-size: .72rem !important;
+        font-weight: 500;
+    }
+
+    .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        flex: 0 0 25%;
+        min-height: 53px;
+    }
+
+    .header-nav:has(.nav-btn:nth-child(9)) .nav-btn {
+        flex-basis: 20%;
+    }
+
+    .site-header .nav-btn .nav-btn-icon {
+        width: 22px;
+        height: 22px;
+        stroke: var(--bar-text);
+    }
+
+    .site-header .nav-btn.is-active {
+        background: var(--bar-active-bg);
+        color: var(--bar-active);
+        font-weight: 600;
+    }
+
+    .site-header .nav-btn.is-active .nav-btn-icon {
+        stroke: var(--bar-active);
+    }
+
+    .header-nav:has(.nav-btn:nth-child(6)) .nav-label {
+        display: none;
+    }
+
+    .header-nav:has(.nav-btn:nth-child(6)) .nav-label-short {
+        display: inline;
+    }
+
+    /* The help button becomes a round "?" just above the bar. */
+    .help-button {
+        right: 14px;
+        bottom: calc(var(--bottom-bar-height) + 26px);
+        justify-content: center;
+        width: 48px;
+        min-height: 48px;
+        padding: 0;
+    }
+
+    .help-button-mark {
+        background: none;
+        color: #F0DFB4;
+        font-family: Georgia, "Times New Roman", serif;
+    }
+
+    /* Hidden from view, but still read aloud by screen readers. */
+    .help-button-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+/* The smallest phones: shorter button labels, and a header that fits the screen. */
+@media screen and (max-width: 374px) {
+    .nav-label {
+        display: none;
+    }
+
+    .nav-label-short {
+        display: inline;
+    }
+
+    .header-brand {
+        gap: 4px;
+    }
+
+    .brand-wordmark {
+        font-size: .86rem;
+        letter-spacing: .04em;
+    }
+
+    .account-menu:has(.account-horse) {
+        --horse-width: 100px;
+        --horse-height: 66px;
+    }
+}

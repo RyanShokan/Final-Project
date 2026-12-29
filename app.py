@@ -973,6 +973,7 @@ def build_nav_button_catalog(page_id):
         "my_schedule": {
             "id": "my_schedule",
             "label": "My Schedule",
+            "short_label": "Schedule",
             "href": url_for("trainee_schedule"),
             "icon": "checklist",
             "variant": "nav",
@@ -982,6 +983,7 @@ def build_nav_button_catalog(page_id):
         "profile": {
             "id": "profile",
             "label": "My Profile",
+            "short_label": "Profile",
             "href": profile_url,
             "icon": "profile",
             "variant": "nav",
@@ -1018,6 +1020,7 @@ def build_nav_button_catalog(page_id):
         "admin_console": {
             "id": "admin_console",
             "label": "Admin Console",
+            "short_label": "Console",
             "href": profile_url,
             "icon": "shield",
             "variant": "nav",
