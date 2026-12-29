@@ -922,6 +922,11 @@ PAGE_NAV_CONFIG = {
     },
 }
 
+# The help guide keeps the homepage buttons, with none of them marked as the current page.
+PAGE_NAV_CONFIG["help"] = {
+    role: {**rule, "active": None} for role, rule in PAGE_NAV_CONFIG["home"].items()
+}
+
 
 def get_user_nav_role(user):
     if user is None:
@@ -1174,6 +1179,11 @@ def inject_template_context():
 @app.route("/")
 def home():
     return render_template("base.html")
+
+
+@app.route("/help")
+def help_guide():
+    return render_template("help.html")
 
 
 # Messages shown above the login and sign-up forms: (text, category).

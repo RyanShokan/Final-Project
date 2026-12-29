@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2D1445">
+    <title>Help | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=81) }}">
+    <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
+    <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
+</head>
+<body class="scene-help">
+    {% set nav = get_page_navigation('help') %}
+    {% include 'partials/navbar.html' %}
+
+    {# The name of a button on the site, kept in English inside the Hebrew text. #}
+    {% macro key(label) -%}
+        <bdi class="help-key" lang="en" dir="ltr">{{ label }}</bdi>
+    {%- endmacro %}
+
+    <main class="help-main" lang="he" dir="rtl">
+        <header class="help-intro">
+            <h1>איך משתמשים באתר <bdi lang="en">FITTAU</bdi></h1>
+            <p>ארבעה שלבים מהכניסה הראשונה ועד האימון. המילים באנגלית הן הכפתורים באתר.</p>
+        </header>
+
+        <ol class="help-steps">
+            <li class="help-card help-step">
+                <div class="help-step-head">
+                    <span class="help-step-number" aria-hidden="true">1</span>
+                    <div>
+                        <h2>אורח</h2>
+                        <p>עוד אין חשבון</p>
+                    </div>
+                </div>
+                <ul class="help-list">
+                    <li>לראות אילו אימונים יש ומתי, בעמוד {{ key('Workouts') }}</li>
+                    <li>לפתוח חשבון: לוחצים {{ key('Get Started') }}, ממלאים פרטים אישיים ולוחצים {{ key('Create account') }}</li>
+                    <li class="is-locked">עדיין אי אפשר להירשם לאימון</li>
+                </ul>
+                <p class="help-step-next"><span>כדי להתקדם</span> <strong>ממלאים פרטים ויוצרים חשבון</strong></p>
+            </li>
+            <li class="help-card help-step">
+                <div class="help-step-head">
+                    <span class="help-step-number" aria-hidden="true">2</span>
+                    <div>
+                        <h2>ממתין לאישור</h2>
+                        <p>יש חשבון, המנהל עוד לא אישר</p>
+                    </div>
+                </div>
+                <ul class="help-list">
+                    <li>להתחבר עם מייל וסיסמה: {{ key('Log in') }}</li>
+                    <li>לבדוק אם אושרתם, בעמוד {{ key('My Profile') }}</li>
+                    <li>לחתום שם על הצהרת בריאות</li>
+                    <li>לראות ב־{{ key('Workouts') }} גם שעות ומאמנים</li>
+                    <li class="is-locked">עדיין אי אפשר לקנות מנוי</li>
+                </ul>
+                <p class="help-step-next"><span>כדי להתקדם</span> <strong>מחכים שהמנהל יאשר את החשבון</strong></p>
+            </li>
+            <li class="help-card help-step">
+                <div class="help-step-head">
+                    <span class="help-step-number" aria-hidden="true">3</span>
+                    <div>
+                        <h2>מאושר, בלי מנוי</h2>
+                        <p>אפשר לקנות מנוי</p>
+                    </div>
+                </div>
+                <ul class="help-list">
+                    <li>לקנות מנוי חודשי או שנתי בעמוד {{ key('Membership') }}</li>
+                    <li>לחתום על הצהרת בריאות ב־{{ key('My Profile') }}, אם עוד לא חתמתם</li>
+                    <li class="is-locked">עדיין אי אפשר להירשם לאימון</li>
+                </ul>
+                <p class="help-step-next"><span>כדי להתקדם צריך את שניהם</span> <strong>מנוי בתוקף והצהרת בריאות חתומה</strong></p>
+            </li>
+            <li class="help-card help-step">
+                <div class="help-step-head">
+                    <span class="help-step-number" aria-hidden="true">4</span>
+                    <div>
+                        <h2>מנוי פעיל</h2>
+                        <p>הכול פתוח</p>
+                    </div>
+                </div>
+                <ul class="help-list">
+                    <li>לראות רמת קושי, מחיר ומקומות פנויים, ולסנן אימונים</li>
+                    <li>להירשם לאימונים ולבטל אותם</li>
+                    <li>לראות את האימונים שלכם בלוח {{ key('My Schedule') }}</li>
+                    <li>לחדש את המנוי ב־{{ key('Membership') }}</li>
+                </ul>
+                <p class="help-step-next"><span>כשהמנוי נגמר</span> <strong>חוזרים לשלב 3 וקונים מנוי חדש</strong></p>
+            </li>
+        </ol>
+
+        <div class="help-pair">
+            <section class="help-card help-panel" aria-labelledby="help-included">
+                <h2 id="help-included">מה כלול במנוי</h2>
+                <ul class="help-list help-list-columns">
+                    <li>עד 3 אימונים רגילים בשבוע, מיום ראשון עד שבת</li>
+                    <li>2 אימונים מיוחדים בחינם בכל חודש, למשל קפיצות או דרסאז׳</li>
+                    <li>מהאימון המיוחד השלישי בחודש משלמים. האתר מציג את המחיר ומבקש אישור</li>
+                    <li>ההרשמה נפתחת 14 ימים לפני האימון. כל אימון נמשך שעה</li>
+                </ul>
+            </section>
+            <section class="help-card help-panel" aria-labelledby="help-admin">
+                <h2 id="help-admin">מנהל <small>נכנס גם הוא דרך {{ key('Log in') }}</small></h2>
+                <ul class="help-list help-list-columns">
+                    <li>{{ key('Approvals') }} אישור נרשמים</li>
+                    <li>{{ key('Trainers') }} מאמנים והסמכות</li>
+                    <li>{{ key('Schedule') }} שיבוץ מאמן לאימון</li>
+                    <li>{{ key('Catalog') }} אימונים מיוחדים</li>
+                    <li>{{ key('Pricing') }} מחירי המנויים</li>
+                    <li>{{ key('Reports') }} דוחות ניהול להורדה</li>
+                </ul>
+            </section>
+        </div>
+
+        <section class="help-card help-panel help-booking" aria-labelledby="help-booking">
+            <h2 id="help-booking">איך נרשמים לאימון</h2>
+            <ol>
+                <li>נכנסים ל־{{ key('Workouts') }} ובוחרים סוג אימון</li>
+                <li>לוחצים {{ key('Show sessions') }} כדי לראות מועדים</li>
+                <li>לוחצים {{ key('Add to my schedule') }} במועד הרצוי</li>
+                <li>האימון מופיע ב־{{ key('My Schedule') }}</li>
+            </ol>
+            <p><strong>רוצים לבטל?</strong> ב־{{ key('My Schedule') }} בוחרים את האימון ולוחצים {{ key('Cancel workout') }}. אפשר לבטל רק לפני שהאימון התחיל, ותשלום על אימון מיוחד לא מוחזר.</p>
+        </section>
+
+        <p class="help-tip">בכל שלב: כפתור הירח למעלה מעביר את האתר למצב כהה</p>
+    </main>
+</body>
+</html>

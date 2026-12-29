@@ -6148,3 +6148,406 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
 .dark-mode .report-list li {
     border-color: rgba(226, 212, 226, .2);
 }
+
+/* "Need help?" button in the corner of the homepage, on top of the content. */
+.help-button {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 90;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 8px 22px 8px 10px;
+    border: 2px solid var(--gold-accent);
+    border-radius: 999px;
+    background: linear-gradient(180deg, #4A3363 0%, #655270 100%);
+    color: var(--text-on-dark);
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(45, 20, 69, .4), 0 0 14px rgba(212, 175, 55, .35);
+    transition: box-shadow var(--transition-ui), transform var(--transition-ui);
+}
+
+.help-button-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #F0DFB4;
+    color: var(--amethyst);
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.help-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(45, 20, 69, .45), 0 0 20px rgba(212, 175, 55, .6);
+}
+
+.help-button:focus-visible {
+    outline: 3px solid var(--gold-accent);
+    outline-offset: 3px;
+}
+
+/* Room to scroll the last lines of the homepage clear of the button. */
+.scene-home {
+    padding-bottom: 84px;
+}
+
+@media (max-width: 760px) {
+    .help-button {
+        right: 14px;
+        bottom: 14px;
+        min-height: 48px;
+        padding: 6px 16px 6px 7px;
+        font-size: 1rem;
+    }
+}
+
+@media print {
+    .help-button {
+        display: none;
+    }
+}
+
+/* Help guide */
+.scene-help {
+    --help-card: rgba(253, 250, 255, .95);
+    --help-border: #CDBBDD;
+    --help-title: #2D1445;
+    --help-text: #432747;
+    --help-muted: #6A5B72;
+    --help-key-bg: #E9DDF3;
+    --help-key-text: #43245F;
+    --help-strong: #5B3A78;
+    isolation: isolate;
+}
+
+.dark-mode .scene-help {
+    --help-card: rgba(73, 51, 98, .96);
+    --help-border: #C8B896;
+    --help-title: #FFFFFF;
+    --help-text: #F6F0FA;
+    --help-muted: #DCCFE6;
+    --help-key-bg: #F0DFB4;
+    --help-key-text: #2D1445;
+    --help-strong: #2D1445;
+}
+
+.scene-help::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url("images/5-day-light.webp") center / cover no-repeat;
+    pointer-events: none;
+}
+
+.dark-mode .scene-help::before {
+    background-image: url("images/5-night.webp");
+}
+
+.help-main {
+    width: min(1360px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 44px 0 48px;
+    color: var(--help-text);
+    font-size: 1.06rem;
+    line-height: 1.6;
+}
+
+.help-main :is(h1, h2) {
+    max-width: none;
+    margin: 0;
+    color: var(--help-title);
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.25;
+}
+
+.help-main :is(ul, ol) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.help-intro {
+    margin-bottom: 32px;
+    text-align: center;
+}
+
+.help-intro h1 {
+    font-size: clamp(2rem, 3.6vw, 3rem);
+}
+
+.help-intro p {
+    margin: 10px 0 0;
+    color: var(--help-muted);
+    font-size: 1.15rem;
+}
+
+.help-card {
+    border: 1px solid var(--help-border);
+    border-radius: 18px;
+    background: var(--help-card);
+    box-shadow: 0 10px 28px rgba(45, 20, 69, .14);
+}
+
+.help-key {
+    display: inline-block;
+    padding: 1px 9px;
+    border-radius: 7px;
+    background: var(--help-key-bg);
+    color: var(--help-key-text);
+    font-size: .88em;
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.help-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.help-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Arrow in the gap, pointing at the next step (the page reads right to left). */
+.help-step + .help-step::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: -20px;
+    width: 11px;
+    height: 11px;
+    border: solid var(--purple);
+    border-width: 0 0 3px 3px;
+    transform: translateY(-50%) rotate(45deg);
+}
+
+.dark-mode .help-step + .help-step::before {
+    border-color: #F0DFB4;
+}
+
+.help-step-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 20px 0;
+}
+
+.help-step-head h2 {
+    font-size: 1.4rem;
+}
+
+.help-step-head p {
+    margin: 0;
+    color: var(--help-muted);
+    font-size: .96rem;
+    line-height: 1.4;
+}
+
+.help-step-number {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #5B3A78;
+    color: #FFFFFF;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.dark-mode .help-step-number {
+    background: #F0DFB4;
+    color: #2D1445;
+}
+
+.help-list {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+}
+
+.help-list li {
+    position: relative;
+    padding-right: 28px;
+}
+
+.help-list li::before {
+    content: "";
+    position: absolute;
+    top: .4em;
+    right: 5px;
+    width: 7px;
+    height: 13px;
+    border: solid var(--purple);
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
+}
+
+.dark-mode .help-list li::before {
+    border-color: #F0DFB4;
+}
+
+.help-list li.is-locked {
+    color: var(--help-muted);
+}
+
+.help-list li.is-locked::before {
+    top: .75em;
+    right: 2px;
+    width: 13px;
+    height: 0;
+    border-width: 0 0 2.5px;
+    transform: none;
+}
+
+.help-step .help-list {
+    flex: 1;
+    padding: 16px 20px 20px;
+}
+
+.help-step-next {
+    display: grid;
+    margin: 0;
+    padding: 14px 20px 16px;
+    border-radius: 0 0 17px 17px;
+    background: var(--help-strong);
+    color: #FFFFFF;
+    line-height: 1.45;
+}
+
+.help-step-next span {
+    color: #E9DDF3;
+    font-size: .92rem;
+}
+
+.help-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    margin: 28px 0;
+}
+
+.help-panel {
+    padding: 22px 26px 26px;
+}
+
+.help-panel h2 {
+    margin-bottom: 14px;
+    font-size: 1.45rem;
+}
+
+.help-panel h2 small {
+    margin-right: 6px;
+    color: var(--help-muted);
+    font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+.help-list-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+}
+
+.help-booking {
+    width: min(100%, 580px);
+    margin: 0 auto;
+}
+
+.help-booking h2 {
+    text-align: center;
+}
+
+.help-booking ol {
+    display: grid;
+    gap: 12px;
+    counter-reset: booking;
+}
+
+.help-booking li {
+    position: relative;
+    padding-right: 46px;
+    line-height: 32px;
+    counter-increment: booking;
+}
+
+.help-booking li::before {
+    content: counter(booking);
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 32px;
+    height: 32px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    font-weight: 700;
+    line-height: 28px;
+    text-align: center;
+}
+
+.help-booking p {
+    margin: 18px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--help-border);
+}
+
+.help-tip {
+    width: fit-content;
+    margin: 28px auto 0;
+    padding: 9px 24px;
+    border-radius: 999px;
+    background: var(--help-card);
+    color: var(--help-title);
+    text-align: center;
+}
+
+@media (max-width: 1100px) {
+    .help-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .help-step + .help-step::before {
+        display: none;
+    }
+
+    .help-pair {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .help-main {
+        width: calc(100% - 32px);
+        padding-top: 28px;
+    }
+
+    .help-steps,
+    .help-list-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .help-steps {
+        gap: 18px;
+    }
+
+    .help-panel {
+        padding: 20px;
+    }
+}
