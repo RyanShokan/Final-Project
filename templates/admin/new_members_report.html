@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2D1445">
+    <title>New Members Report | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=79) }}">
+    <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
+    <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
+    <script src="{{ url_for('static', filename='chart-tip.js', v=2) }}" defer></script>
+</head>
+<body class="scene-profile">
+    {% set nav = get_page_navigation('admin_reports') %}
+    {% include 'partials/navbar.html' %}
+
+    <main class="profile-main">
+        <section class="profile-intro" aria-labelledby="reports-heading">
+            <p class="eyebrow">Reports</p>
+            <h1 class="profile-title" id="reports-heading">New Members</h1>
+        </section>
+        {% include 'partials/report_tabs.html' %}
+
+        <div class="admin-sections">
+            <section class="profile-card income-card" aria-labelledby="new-members-heading">
+                <div class="profile-card-header income-header">
+                    <div>
+                        <p class="card-kicker">New members each month</p>
+                        <h2 id="new-members-heading">{{ year }}</h2>
+                    </div>
+                    <form class="income-month-form" method="get" action="{{ url_for('admin_new_members_report') }}">
+                        <div class="form-field">
+                            <select name="year" aria-label="Year">
+                                {% for value in years %}
+                                    <option value="{{ value }}"{% if value == year %} selected{% endif %}>{{ value }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button class="button button-primary button-compact" type="submit">Show</button>
+                    </form>
+                </div>
+
+                <p class="trainer-note">{{ report.total }} new {{ 'member' if report.total == 1 else 'members' }} in {{ year }}. Each person is counted once, in the month of their first membership ever.</p>
+                <ol class="popular-chart members-chart" aria-label="New members in each month of {{ year }}">
+                    {% for item in report.months %}
+                        <li>
+                            {% if item.members %}
+                                <a class="popular-month{{ ' is-selected' if item == selected else '' }}" href="{{ url_for('admin_new_members_report', year=year, month=item.month, _anchor='new-members') }}" data-tip="members-tip-{{ item.month }}" aria-label="{{ item.month|month_label }}: {{ item.members }} new {{ 'member' if item.members == 1 else 'members' }}. Show who joined."{% if item == selected %} aria-current="true"{% endif %}>
+                                    <span class="popular-plot" style="--size: {{ '%.2f'|format(item.bar_percent) }}">
+                                        <span class="popular-value">{{ item.members }}</span>
+                                        <span class="popular-bar"></span>
+                                    </span>
+                                    <span class="popular-label">{{ (item.month|month_label)[:3] }}</span>
+                                </a>
+                            {% else %}
+                                <div class="popular-month is-empty">
+                                    <span class="popular-plot"></span>
+                                    <span class="popular-label">{{ (item.month|month_label)[:3] }}</span>
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            {% if selected %}
+                <section class="profile-card income-card" id="new-members" aria-labelledby="joined-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">{{ selected.month|month_label }}</p>
+                            <h2 id="joined-heading">New Members</h2>
+                        </div>
+                    </div>
+                    <div class="report-table-wrap" tabindex="0" role="region" aria-labelledby="joined-heading">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">Email</th>
+                                    <th scope="col">First membership</th>
+                                    <th scope="col" class="is-number">Bought on</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for member in report.new_members %}
+                                    <tr>
+                                        <td><bdi>{{ member.name }}</bdi></td>
+                                        <td>{{ member.email }}</td>
+                                        <td>{{ member.plan_name }}</td>
+                                        <td class="is-number">{{ member.purchase_date|display_date }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% elif report.total %}
+                <p class="income-empty">Press a month in the graph to see who joined.</p>
+            {% endif %}
+        </div>
+    </main>
+
+    {# Detail boxes for the chart. They sit outside the card so they can follow the mouse anywhere. #}
+    {% for item in report.months if item.members %}
+        <div class="chart-tip" id="members-tip-{{ item.month }}" aria-hidden="true" hidden>
+            <p class="chart-tip-title">{{ item.month|month_label }}</p>
+            <p class="chart-tip-amount">{{ item.members }} new {{ 'member' if item.members == 1 else 'members' }}</p>
+            <p>{{ item.annual }} annual · {{ item.monthly }} monthly</p>
+            <p class="chart-tip-hint">Click to see who joined</p>
+        </div>
+    {% endfor %}
+</body>
+</html>

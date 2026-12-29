@@ -4,13 +4,142 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
-    <title>Reports | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=61) }}">
+    <title>Income Report | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=79) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
-    <script src="{{ url_for('static', filename='page-transition.js', v=6) }}" defer></script>
+    <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
+    <script src="{{ url_for('static', filename='chart-tip.js', v=2) }}" defer></script>
 </head>
-<body>
+<body class="scene-profile">
     {% set nav = get_page_navigation('admin_reports') %}
     {% include 'partials/navbar.html' %}
+
+    <main class="profile-main">
+        <section class="profile-intro" aria-labelledby="reports-heading">
+            <p class="eyebrow">Reports</p>
+            <h1 class="profile-title" id="reports-heading">Monthly Income</h1>
+        </section>
+        {% include 'partials/report_tabs.html' %}
+
+        <div class="admin-sections">
+            <section class="profile-card income-card" aria-labelledby="income-heading">
+                <div class="profile-card-header income-header">
+                    <div>
+                        <p class="card-kicker">Total income</p>
+                        <h2 id="income-heading">{{ month_label }}</h2>
+                    </div>
+                    <form class="income-month-form" method="get" action="{{ url_for('admin_reports') }}">
+                        {% if report.selected %}<input type="hidden" name="type" value="{{ report.selected.id }}">{% endif %}
+                        <div class="form-field">
+                            <select name="month" aria-label="Month">
+                                {% for value, label in months %}
+                                    <option value="{{ value }}"{% if value == month %} selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button class="button button-primary button-compact" type="submit">Show</button>
+                    </form>
+                </div>
+
+                <div class="income-chart">
+                    <svg class="income-horseshoe" viewBox="0 0 500 492" role="group" aria-label="Total income in {{ month_label }}: {{ report.total|shekels }}">
+                        {% if report.empty_path %}<path class="income-slice-empty" d="{{ report.empty_path }}"></path>{% endif %}
+                        {% for item in report.types if item.path %}
+                            <a class="income-slice-link" href="{{ url_for('admin_reports', month=month, type=item.id, _anchor='buyers') }}" data-tip="chart-tip-{{ item.id }}" aria-label="{{ item.label }}: {{ item.total|shekels }}, {{ '%.0f'|format(item.share_percent) }}%. Show who paid.">
+                                <path class="income-slice income-{{ item.id }}" d="{{ item.path }}"></path>
+                            </a>
+                        {% endfor %}
+                        <text class="income-total" x="250" y="238">{{ report.total|shekels }}</text>
+                        <text class="income-total-label" x="250" y="276">total</text>
+                    </svg>
+                    <ul class="income-legend">
+                        {% for item in report.types %}
+                            <li class="income-{{ item.id }}">
+                                <span class="income-dot" aria-hidden="true"></span>
+                                <span class="income-legend-label">{{ item.label }}</span>
+                                <strong>{{ item.total|shekels }}</strong>
+                                <span class="income-share">{{ '%.0f'|format(item.share_percent) }}%</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </section>
+
+            <nav class="income-buttons" id="buyers" aria-label="Show who paid">
+                {% for item in report.types %}
+                    {% set is_selected = report.selected and report.selected.id == item.id %}
+                    <a class="summary-chip income-{{ item.id }}{{ ' is-active' if is_selected else '' }}" href="{{ url_for('admin_reports', month=month, type=item.id, _anchor='buyers') }}"{% if is_selected %} aria-current="true"{% endif %}>
+                        <span class="income-button-title"><span class="income-dot" aria-hidden="true"></span>{{ item.label }}</span>
+                        <span class="summary-chip-label">{{ item.users }} {{ 'user' if item.users == 1 else 'users' }} · {{ item.total|shekels }}</span>
+                    </a>
+                {% endfor %}
+            </nav>
+
+            {% if report.selected %}
+                <section class="profile-card income-card" aria-labelledby="buyers-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">{{ month_label }}</p>
+                            <h2 id="buyers-heading">{{ report.selected.label }}</h2>
+                        </div>
+                    </div>
+                    {% if report.selected.id == 'extra' and report.buyers %}
+                        <div class="buyer-sort" role="group" aria-label="Filter by">
+                            <span>Filter by</span>
+                            {% for value, label in [('workouts', 'Workouts'), ('paid', 'Paid')] %}
+                                <a class="choice-btn{{ ' is-active' if sort == value else '' }}" href="{{ url_for('admin_reports', month=month, type='extra', sort=value, _anchor='buyers') }}"{% if sort == value %} aria-current="true"{% endif %}>{{ label }}</a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if report.buyers %}
+                        <div class="report-table-wrap" tabindex="0" role="region" aria-labelledby="buyers-heading">
+                            <table class="report-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Name</th>
+                                        <th scope="col">Email</th>
+                                        <th scope="col" class="is-number">{{ report.selected.count_label }}</th>
+                                        <th scope="col" class="is-number">Paid</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for buyer in report.buyers %}
+                                        <tr>
+                                            <td><bdi>{{ buyer.name }}</bdi></td>
+                                            <td>{{ buyer.email }}</td>
+                                            <td class="is-number">{{ buyer.purchases }}</td>
+                                            <td class="is-number">{{ buyer.total|shekels }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th scope="row" colspan="2">Total</th>
+                                        <td class="is-number">{{ report.buyers|sum(attribute='purchases') }}</td>
+                                        <td class="is-number">{{ report.selected.total|shekels }}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="income-empty">Nobody paid for this in {{ month_label }}.</p>
+                    {% endif %}
+                </section>
+            {% else %}
+                <p class="income-empty">Press a button above to see who paid and how much.</p>
+            {% endif %}
+        </div>
+    </main>
+
+    {# Detail boxes for the chart. They sit outside the card so they can follow the mouse anywhere. #}
+    {% for item in report.types if item.path %}
+        <div class="chart-tip income-{{ item.id }}" id="chart-tip-{{ item.id }}" aria-hidden="true" hidden>
+            <p class="chart-tip-title"><span class="income-dot"></span>{{ item.label }}</p>
+            <p class="chart-tip-amount">{{ item.total|shekels }}</p>
+            <p>{{ '%.0f'|format(item.share_percent) }}% of {{ month_label }}</p>
+            <p>{{ item.users }} {{ 'user' if item.users == 1 else 'users' }} paid</p>
+            <p class="chart-tip-hint">Click to see who paid</p>
+        </div>
+    {% endfor %}
 </body>
 </html>

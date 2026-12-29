@@ -162,15 +162,15 @@ a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 8px 18px;
+    gap: 9px;
+    min-height: 48px;
+    padding: 10px 20px;
     border: 1px solid rgba(226, 212, 226, .3);
     border-radius: var(--btn-radius);
     background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 100%);
     color: var(--text-on-dark);
-    font-size: .92rem;
-    font-weight: 500;
+    font-size: 1.1rem;
+    font-weight: 600;
     line-height: 1;
     text-decoration: none;
     white-space: nowrap;
@@ -183,8 +183,8 @@ a {
 }
 
 .nav-btn-icon {
-    width: 17px;
-    height: 17px;
+    width: 21px;
+    height: 21px;
     flex: 0 0 auto;
     fill: none;
     stroke: #D9C08A;
@@ -212,7 +212,7 @@ a {
 }
 
 .nav-btn.is-active {
-    padding: 7px 17px;
+    padding: 9px 19px;
     border: 2px solid var(--gold-accent);
     background: linear-gradient(180deg, rgba(255, 255, 255, .1) 0%, rgba(212, 175, 55, .2) 100%);
     color: var(--text-on-dark);
@@ -394,11 +394,11 @@ a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
-    padding: 8px 18px;
+    min-height: 48px;
+    padding: 10px 20px;
     border-radius: var(--btn-radius);
     font-family: inherit;
-    font-size: .88rem;
+    font-size: 1.05rem;
     font-weight: 600;
     line-height: 1;
     text-decoration: none;
@@ -431,7 +431,7 @@ a {
 }
 
 .theme-toggle {
-    width: 40px;
+    width: 48px;
     padding: 0;
     flex: 0 0 auto;
 }
@@ -454,7 +454,7 @@ a {
 }
 
 .nav-action-cta {
-    padding: 8px 22px;
+    padding: 10px 24px;
     border: 1.5px solid var(--gold-border);
     background: linear-gradient(180deg, rgba(212, 175, 55, .08) 0%, rgba(240, 223, 180, .2) 100%);
     color: var(--text-on-dark);
@@ -1897,18 +1897,45 @@ h1.profile-title {
         box-shadow var(--transition-ui);
 }
 
-.site-header[data-page="profile"] .header-nav {
-    gap: 8px;
+/* The Admin Console has up to eight buttons, so they sit closer together. */
+.site-header-inner:has(.nav-btn:nth-child(6)) {
+    width: min(1560px, calc(100% - 48px));
+    gap: 12px;
 }
 
-.site-header[data-page="profile"] .nav-btn {
-    padding: 8px 13px;
-    font-size: .84rem;
-    gap: 6px;
+.header-nav:has(.nav-btn:nth-child(6)) {
+    gap: 5px;
 }
 
-.site-header[data-page="profile"] .nav-btn.is-active {
-    padding: 7px 12px;
+.header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+    padding: 9px 8px;
+    font-size: .98rem;
+    gap: 5px;
+}
+
+.header-nav:has(.nav-btn:nth-child(6)) .nav-btn.is-active {
+    padding: 8px 7px;
+}
+
+/* Smaller laptops: trim the spacing so the buttons stay on one row. */
+@media (min-width: 981px) and (max-width: 1360px) {
+    .site-header-inner {
+        gap: 12px;
+    }
+
+    .header-nav {
+        gap: 6px;
+    }
+
+    .nav-btn {
+        padding: 10px 12px;
+        font-size: 1.02rem;
+        gap: 7px;
+    }
+
+    .nav-btn.is-active {
+        padding: 9px 11px;
+    }
 }
 
 .btn-inline-icon {
@@ -4326,6 +4353,17 @@ h1.profile-title {
         justify-content: center;
         padding-top: 6px;
         border-top: 1px solid rgba(200, 184, 150, .18);
+        gap: 8px;
+    }
+
+    .nav-btn {
+        padding: 10px 12px;
+        font-size: 1.02rem;
+        gap: 7px;
+    }
+
+    .nav-btn.is-active {
+        padding: 9px 11px;
     }
 }
 
@@ -4349,7 +4387,7 @@ h1.profile-title {
 
     .nav-action:not(.theme-toggle) {
         padding: 6px 10px;
-        font-size: .78rem;
+        font-size: .85rem;
     }
 }
 
@@ -4501,18 +4539,32 @@ h1.profile-title {
 
     .nav-btn,
     .nav-action {
-        min-height: 34px;
-        padding: 6px 10px;
-        font-size: .78rem;
+        min-height: 40px;
+        padding: 7px 11px;
+        font-size: .92rem;
     }
 
     .theme-toggle {
-        width: 34px;
+        width: 40px;
         padding: 0;
     }
 
+    .header-nav {
+        gap: 6px;
+    }
+
+    .nav-btn {
+        padding: 7px 8px;
+        gap: 5px;
+    }
+
+    .nav-btn .nav-btn-icon {
+        width: 17px;
+        height: 17px;
+    }
+
     .nav-btn.is-active {
-        padding: 5px 9px;
+        padding: 6px 7px;
     }
 
     .nav-action-cta {
@@ -5155,4 +5207,944 @@ html:not(.dark-mode) .workout-accordion[data-category="regular"] .workout-toggle
 .workout-accordion.is-full :is(.workout-type-name, .workout-toggle-indicator) {
     position: relative;
     z-index: 3;
+}
+
+/* Top bar: every button is the same size. The equal grid columns take the width of the longest label. */
+.header-nav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    width: max-content;
+    max-width: 100%;
+    justify-self: center;
+}
+
+.site-header .nav-btn,
+.site-header .nav-action:not(.theme-toggle) {
+    min-width: 156px;
+    font-size: 1.1rem;
+}
+
+.header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+    min-width: 0;
+    font-size: .98rem;
+}
+
+@media (max-width: 1799px) {
+    .header-nav:has(.nav-btn:nth-child(8)) {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+@media (min-width: 1800px) {
+    .site-header-inner:has(.nav-btn:nth-child(8)) {
+        width: min(1760px, calc(100% - 48px));
+    }
+}
+
+@media (max-width: 1500px) {
+    .site-header .nav-btn,
+    .site-header .nav-action:not(.theme-toggle) {
+        min-width: 132px;
+        padding-inline: 10px;
+        font-size: 1.02rem;
+    }
+
+    .header-nav {
+        gap: 6px;
+    }
+
+    .header-nav:has(.nav-btn:nth-child(6)) {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        padding-inline: 8px;
+        font-size: .98rem;
+    }
+}
+
+@media (min-width: 981px) and (max-width: 1260px) {
+    .header-nav:has(.nav-btn:nth-child(4)) {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .header-nav:has(.nav-btn:nth-child(5)) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 980px) {
+    .header-nav {
+        justify-self: stretch;
+        width: auto;
+        grid-auto-columns: minmax(0, max-content);
+    }
+
+    .header-nav:has(.nav-btn:nth-child(4)) {
+        grid-auto-columns: 1fr;
+    }
+
+    .site-header .nav-btn {
+        padding-inline: 6px;
+    }
+}
+
+@media (max-width: 760px) {
+    .header-nav:has(.nav-btn:nth-child(4)) {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .header-nav:has(.nav-btn:nth-child(5)) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .header-nav:has(.nav-btn:nth-child(6)) {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .header-nav {
+        grid-auto-columns: 1fr;
+    }
+
+    .site-header .nav-btn {
+        min-width: 0;
+        padding-inline: 4px;
+        font-size: .92rem;
+    }
+
+    .site-header .nav-action:not(.theme-toggle) {
+        min-width: 76px;
+        padding-inline: 3px;
+        font-size: .85rem;
+        letter-spacing: 0;
+    }
+}
+
+@media (max-width: 374px) {
+    .header-nav:has(.nav-btn:nth-child(5)) {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* The Admin Console buttons on narrow screens. */
+@media (min-width: 981px) and (max-width: 1100px) {
+    .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        padding-inline: 3px;
+        font-size: .94rem;
+    }
+}
+
+@media (min-width: 561px) and (max-width: 760px) {
+    .header-nav:has(.nav-btn:nth-child(6)) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .site-header-inner:has(.nav-btn:nth-child(6)) {
+        width: calc(100% - 24px);
+        gap: 8px;
+    }
+
+    .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        padding-inline: 4px;
+        font-size: .92rem;
+    }
+}
+
+@media (min-width: 561px) and (max-width: 640px) {
+    .site-header .nav-btn,
+    .site-header .nav-action:not(.theme-toggle) {
+        min-width: 112px;
+        padding-inline: 4px;
+        font-size: .95rem;
+    }
+}
+
+/* Admin menus with the Reports button: five buttons sit next to the Admin badge, and nine take two rows. */
+.site-header-inner:has(.role-badge):has(.nav-btn:nth-child(5)) {
+    width: min(1560px, calc(100% - 48px));
+    gap: 12px;
+}
+
+.site-header-inner:has(.role-badge) .header-nav:has(.nav-btn:nth-child(5)) .nav-btn {
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: .98rem;
+    gap: 5px;
+}
+
+@media (min-width: 1401px) {
+    .site-header .header-nav:has(.nav-btn:nth-child(9)) {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(5, 1fr);
+    }
+}
+
+@media (max-width: 1400px) {
+    .site-header-inner:has(.role-badge) .header-nav:has(.nav-btn:nth-child(5)):not(:has(.nav-btn:nth-child(6))) {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .site-header-inner:has(.role-badge):has(.nav-btn:nth-child(5)) {
+        width: calc(100% - 24px);
+        gap: 8px;
+    }
+
+    .site-header-inner:has(.role-badge) .header-nav:has(.nav-btn:nth-child(5)):not(:has(.nav-btn:nth-child(6))) {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .site-header-inner:has(.role-badge) .header-nav:has(.nav-btn:nth-child(5)) .nav-btn {
+        padding-inline: 4px;
+        font-size: .92rem;
+    }
+}
+
+/* Admin reports page */
+/* Lets wide tables scroll inside their card instead of stretching the page. */
+.admin-sections > .profile-card {
+    min-width: 0;
+}
+
+.report-table-wrap {
+    max-height: 460px;
+    overflow: auto;
+    border: 1px solid rgba(118, 87, 125, .22);
+    border-radius: 14px;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--plum);
+    font-size: .95rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-table th,
+.report-table td {
+    padding: 11px 16px;
+    border-bottom: 1px solid rgba(118, 87, 125, .16);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.report-table th {
+    position: sticky;
+    top: 0;
+    background: #DCCDE7;
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+.report-table .is-number {
+    text-align: right;
+}
+
+.report-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.report-table tbody tr:hover {
+    background: rgba(118, 87, 125, .1);
+}
+
+.dark-mode .report-table-wrap,
+.dark-mode .report-table :is(th, td) {
+    border-color: rgba(226, 212, 226, .26);
+}
+
+.dark-mode .report-table th {
+    background: #4A3363;
+}
+
+.report-table tfoot :is(th, td) {
+    position: sticky;
+    bottom: 0;
+    border-bottom: 0;
+    background: #DCCDE7;
+    font-size: .95rem;
+    font-weight: 700;
+}
+
+.dark-mode .report-table tfoot :is(th, td) {
+    background: #4A3363;
+}
+
+/* Income report: each income type keeps one shade of purple in the chart and on its button. */
+.income-annual { --income-color: #C9B8E4; }
+.income-monthly { --income-color: #5F3E88; }
+.income-extra { --income-color: #9A7CC0; }
+
+.chart-tip.income-annual,
+.dark-mode .income-chart .income-annual { --income-color: #DFD0F1; }
+.chart-tip.income-monthly,
+.dark-mode .income-chart .income-monthly { --income-color: #8760BE; }
+.chart-tip.income-extra,
+.dark-mode .income-chart .income-extra { --income-color: #B197DA; }
+
+html:not(.dark-mode) .income-card {
+    background: linear-gradient(135deg, #FDFBFE 0%, #F7F3FC 55%, #F1EAF7 100%);
+}
+
+.dark-mode .income-card {
+    border-color: rgba(200, 184, 150, .5);
+    background: linear-gradient(150deg, #42295F 0%, #38224F 55%, #2F1C48 100%);
+}
+
+.income-header {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.income-month-form {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.income-month-form .form-field {
+    margin: 0;
+}
+
+.income-month-form select {
+    min-width: 170px;
+}
+
+.income-chart {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(28px, 6vw, 72px);
+    padding: 24px 0 16px 12px;
+    color: var(--plum);
+}
+
+.income-horseshoe {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* The thin outline in the same color softens the corners. */
+.income-slice {
+    fill: var(--income-color);
+    stroke: var(--income-color);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    transition: opacity var(--transition-ui);
+}
+
+.income-slice-link {
+    cursor: pointer;
+    outline: none;
+}
+
+.income-horseshoe:has(.income-slice-link:is(:hover, :focus-visible)) .income-slice-link:not(:hover, :focus-visible) .income-slice {
+    opacity: .45;
+}
+
+.income-slice-link:focus-visible .income-slice {
+    stroke: var(--gold-accent);
+}
+
+.chart-tip {
+    position: fixed;
+    z-index: 200;
+    min-width: 200px;
+    padding: 14px 18px;
+    border: 1.5px solid var(--gold-border);
+    border-radius: 16px;
+    background: linear-gradient(120deg, #4A3363 0%, #5E4D6C 55%, #6B597A 100%);
+    color: #FFFFFF;
+    font-size: .92rem;
+    line-height: 1.5;
+    box-shadow: 0 14px 32px rgba(45, 20, 69, .34);
+    pointer-events: none;
+}
+
+.chart-tip p {
+    margin: 0;
+}
+
+.chart-tip .chart-tip-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 700;
+}
+
+.chart-tip .chart-tip-amount {
+    margin: 2px 0;
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.chart-tip .chart-tip-hint {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(240, 223, 180, .35);
+    color: #F0DFB4;
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.income-slice-empty {
+    fill: rgba(118, 87, 125, .2);
+}
+
+.dark-mode .income-slice-empty {
+    fill: rgba(226, 212, 226, .2);
+}
+
+.income-total,
+.income-total-label {
+    fill: currentColor;
+    text-anchor: middle;
+}
+
+.income-total {
+    font-size: 54px;
+}
+
+.income-total-label {
+    fill: var(--muted);
+    font-size: 23px;
+}
+
+.income-legend {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.income-legend li {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) auto 44px;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 4px;
+    font-size: 1.08rem;
+}
+
+.income-legend li + li {
+    border-top: 1px solid rgba(118, 87, 125, .22);
+}
+
+.dark-mode .income-legend li + li {
+    border-color: rgba(226, 212, 226, .22);
+}
+
+.income-legend-label {
+    font-weight: 600;
+}
+
+.income-legend strong {
+    font-size: 1.2rem;
+}
+
+.income-share {
+    color: var(--muted);
+    font-size: .98rem;
+    text-align: right;
+}
+
+.income-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    scroll-margin-top: 150px;
+}
+
+.income-button-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--plum);
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.income-dot {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--income-color);
+}
+
+.buyer-sort {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    color: var(--plum);
+    font-weight: 600;
+}
+
+.choice-btn {
+    min-width: 110px;
+    padding: 10px 18px;
+    border: 1.5px solid rgba(118, 87, 125, .35);
+    border-radius: var(--btn-radius);
+    text-align: center;
+    text-decoration: none;
+    transition: border-color var(--transition-ui), box-shadow var(--transition-ui);
+}
+
+.choice-btn:hover {
+    border-color: var(--gold-accent);
+}
+
+.choice-btn.is-active {
+    border-color: var(--gold-accent);
+    background: linear-gradient(100deg, #452A5E 0%, #57406A 55%, #665070 100%);
+    color: #FFFFFF;
+    box-shadow: 0 0 12px rgba(212, 175, 55, .34);
+}
+
+.dark-mode .choice-btn:not(.is-active, :hover) {
+    border-color: rgba(226, 212, 226, .4);
+}
+
+.income-empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 1rem;
+    text-align: center;
+}
+
+@media (max-width: 760px) {
+    .income-buttons {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .income-chart {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding: 8px 0 0;
+    }
+
+    .income-horseshoe {
+        max-width: 300px;
+        margin: 0 auto;
+    }
+
+    .income-legend li {
+        gap: 10px;
+        padding: 14px 0;
+        font-size: .98rem;
+    }
+
+    .income-legend strong {
+        font-size: 1.05rem;
+    }
+}
+
+/* Tabs between the admin reports */
+.report-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 24px;
+    color: var(--plum);
+    font-weight: 600;
+}
+
+.report-tabs .choice-btn:not(.is-active) {
+    background: rgba(255, 255, 255, .6);
+}
+
+.dark-mode .report-tabs .choice-btn:not(.is-active) {
+    background: rgba(56, 34, 79, .75);
+    color: #FFFFFF;
+}
+
+/* Special workouts report: one column for each month */
+.popular-chart {
+    --bar-edge: #6B4A9E;
+    --bar-fill: linear-gradient(180deg, #AE94D1 0%, #D3C4E8 55%, #F1EBF8 100%);
+    --bar-fill-selected: linear-gradient(180deg, #7F5CB0 0%, #B49AD6 55%, #E6DBF3 100%);
+    --value-color: #4B2A7B;
+    --horse-glow: rgba(150, 112, 205, .45);
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    color: var(--plum);
+    list-style: none;
+}
+
+.dark-mode .popular-chart {
+    --bar-edge: #B093E0;
+    --bar-fill: linear-gradient(180deg, #8B6BB8 0%, #644A8B 55%, #3F2A5B 100%);
+    --bar-fill-selected: linear-gradient(180deg, #C6ACEC 0%, #8E6FBC 55%, #4F3772 100%);
+    --value-color: #FFFFFF;
+    --horse-glow: rgba(214, 190, 245, .6);
+}
+
+.popular-month {
+    display: grid;
+    justify-items: center;
+    padding-bottom: 8px;
+    border-radius: 10px;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color var(--transition-ui);
+}
+
+a.popular-month:is(:hover, :focus-visible) {
+    background: rgba(118, 87, 125, .12);
+}
+
+.dark-mode a.popular-month:is(:hover, :focus-visible) {
+    background: rgba(226, 212, 226, .12);
+}
+
+.popular-plot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    height: 350px;
+    border-bottom: 1px solid rgba(118, 87, 125, .4);
+}
+
+.dark-mode .popular-plot {
+    border-color: rgba(226, 212, 226, .4);
+}
+
+/* 124px stays free above the tallest column for its horse and number. */
+.popular-bar {
+    flex: 0 0 auto;
+    width: 72%;
+    height: calc((100% - 124px) * var(--size) / 100);
+    border-top: 3px solid var(--bar-edge);
+    background: var(--bar-fill);
+}
+
+.is-selected .popular-bar {
+    background: var(--bar-fill-selected);
+}
+
+/* The horse is a little wider than its column and stands on the top edge. */
+.popular-horse {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    width: 112%;
+    max-height: 84px;
+    margin-bottom: -2px;
+    object-fit: contain;
+    object-position: center bottom;
+    filter: drop-shadow(0 0 7px var(--horse-glow));
+    transition: transform var(--transition-ui);
+}
+
+a.popular-month:is(:hover, :focus-visible) .popular-horse {
+    transform: translateY(-4px);
+}
+
+.popular-value {
+    margin-bottom: 6px;
+    color: var(--value-color);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.popular-label {
+    margin-top: 10px;
+    font-size: .95rem;
+    font-weight: 700;
+}
+
+.popular-name {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: .82rem;
+    line-height: 1.3;
+}
+
+.is-selected .popular-name {
+    color: var(--plum);
+    font-weight: 700;
+}
+
+.is-empty {
+    opacity: .6;
+}
+
+#month-workouts,
+#applicants,
+#trainer-workouts,
+#new-members {
+    scroll-margin-top: 150px;
+}
+
+/* Workout names that open a list of users: underlined, with an arrow. */
+.workout-link {
+    display: inline-block;
+    margin: -11px 0;
+    padding: 11px 0;
+    color: #5F3E88;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--gold-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.workout-link::after {
+    content: "›";
+    display: inline-block;
+    margin-left: 8px;
+    font-size: 1.2em;
+    line-height: 1;
+    transition: transform var(--transition-ui);
+}
+
+.workout-link:is(:hover, :focus-visible)::after,
+.is-open .workout-link::after {
+    transform: translateX(4px);
+}
+
+.dark-mode .workout-link {
+    color: #F0DFB4;
+}
+
+.report-table tbody tr.is-open {
+    background: rgba(212, 175, 55, .16);
+}
+
+/* Narrow screens: the months become rows with horizontal bars. */
+@media (max-width: 860px) {
+    .popular-chart {
+        grid-template-columns: 1fr;
+    }
+
+    .popular-month {
+        grid-template-columns: 36px 84px minmax(0, 1fr);
+        align-items: center;
+        justify-items: start;
+        gap: 8px;
+        min-height: 44px;
+        padding: 4px 0;
+        text-align: left;
+    }
+
+    .popular-label,
+    .popular-name {
+        margin: 0;
+    }
+
+    .popular-plot {
+        order: 3;
+        flex-direction: row-reverse;
+        height: 52px;
+        border-bottom: 0;
+        border-left: 1px solid rgba(118, 87, 125, .4);
+    }
+
+    .popular-bar {
+        width: calc((100% - 98px) * var(--size) / 100);
+        height: 26px;
+        border-top: 0;
+        border-right: 3px solid var(--bar-edge);
+        background: linear-gradient(270deg, #AE94D1 0%, #E4DAF1 100%);
+    }
+
+    .dark-mode .popular-bar {
+        background: linear-gradient(270deg, #8B6BB8 0%, #4A3369 100%);
+    }
+
+    .is-selected .popular-bar {
+        background: linear-gradient(270deg, #7F5CB0 0%, #C5B1E0 100%);
+    }
+
+    .dark-mode .is-selected .popular-bar {
+        background: linear-gradient(270deg, #C6ACEC 0%, #6B4F96 100%);
+    }
+
+    .popular-horse {
+        width: 60px;
+        max-height: 50px;
+        margin: 0 0 0 4px;
+    }
+
+    .popular-value {
+        font-size: 1.1rem;
+    }
+
+    .popular-value {
+        margin: 0 0 0 8px;
+    }
+}
+
+/* Best trainer report: the same columns, one for each trainer, and a medal beside the winner. */
+.trainer-note {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: .95rem;
+}
+
+/* Six trainers fit in the graph; the rest are reached by scrolling it. */
+.trainer-chart {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc(100% / min(var(--count), 6));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #8B6BB8 rgba(118, 87, 125, .15);
+}
+
+.trainer-chart .popular-month:focus-visible {
+    outline-offset: -3px;
+}
+
+.trainer-chart .popular-plot {
+    height: 300px;
+}
+
+/* 40px stays free above the tallest column for its number. */
+.trainer-chart .popular-bar {
+    width: min(72px, 60%);
+    height: calc((100% - 40px) * var(--size) / 100);
+}
+
+.trainer-chart a .popular-label {
+    text-decoration: underline;
+    text-decoration-color: var(--gold-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+/* Keeps the opened trainer in view when the page loads. */
+.trainer-chart .is-opened {
+    scroll-initial-target: nearest;
+    background: rgba(212, 175, 55, .16);
+}
+
+.best-trainer {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.best-medal {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 66px;
+    filter: drop-shadow(0 3px 6px rgba(45, 20, 69, .25));
+}
+
+.best-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+}
+
+.best-names .workout-link {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font-weight: 500;
+}
+
+@media (max-width: 860px) {
+    .trainer-chart {
+        grid-template-columns: 1fr;
+        grid-auto-flow: row;
+        grid-auto-rows: 52px;
+        max-height: 312px;
+        overflow: hidden auto;
+    }
+
+    .trainer-chart .popular-month {
+        grid-template-columns: 104px minmax(0, 1fr);
+    }
+
+    .trainer-chart .popular-plot {
+        height: 44px;
+    }
+
+    .trainer-chart .popular-bar {
+        width: calc((100% - 44px) * var(--size) / 100);
+        height: 26px;
+    }
+}
+
+/* New members report: the same yearly columns as special workouts, with only a number on top. */
+.members-chart .popular-plot {
+    height: 300px;
+}
+
+/* 40px stays free above the tallest column for its number. */
+.members-chart .popular-bar {
+    height: calc((100% - 40px) * var(--size) / 100);
+}
+
+@media (max-width: 860px) {
+    .members-chart .popular-month {
+        grid-template-columns: 44px minmax(0, 1fr);
+    }
+
+    .members-chart .popular-plot {
+        height: 36px;
+    }
+
+    .members-chart .popular-bar {
+        width: calc((100% - 44px) * var(--size) / 100);
+        height: 26px;
+    }
+}
+
+/* Hints under the graphs sit directly on the page background, so dark mode needs light text. */
+.dark-mode .income-empty {
+    color: #E9DDF3;
+    text-shadow: 0 1px 4px rgba(30, 12, 48, .8);
+}
+
+/* Reports in the Admin Console: the name opens the report, the button downloads it. */
+.report-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.report-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 12px 4px;
+    border-bottom: 1px solid rgba(118, 87, 125, .2);
+}
+
+.report-list li:last-child {
+    border-bottom: 0;
+}
+
+.report-list .workout-link {
+    font-size: 1.05rem;
+}
+
+.dark-mode .report-list li {
+    border-color: rgba(226, 212, 226, .2);
 }

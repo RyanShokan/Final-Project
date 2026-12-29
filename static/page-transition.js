@@ -34,7 +34,8 @@ document.addEventListener("click", (event) => {
         return;
     }
 
-    const destination = new URL(link.href, window.location.href);
+    // getAttribute also works for links inside an SVG, where link.href is not a string.
+    const destination = new URL(link.getAttribute("href"), window.location.href);
     if (
         destination.origin !== window.location.origin
         || destination.href === window.location.href

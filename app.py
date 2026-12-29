@@ -10,13 +10,32 @@ from datetime import date, datetime, time as dt_time, timedelta
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, g, redirect, render_template, request, send_file, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import (
     get_connection,
     initialize_database,
     seed_database_from_sql,
+)
+from report_exports import (
+    best_trainer_sheets,
+    build_workbook,
+    income_sheets,
+    new_members_sheets,
+    special_workouts_sheets,
+)
+from reports import (
+    BUYER_ORDERS,
+    INCOME_TYPES,
+    get_best_trainer_report,
+    get_income_months,
+    get_income_report,
+    get_new_member_years,
+    get_new_members_report,
+    get_special_workout_years,
+    get_special_workouts_report,
+    get_taught_months,
 )
 
 
@@ -744,7 +763,7 @@ PAGE_NAV_CONFIG = {
             "active": "home",
         },
         "admin": {
-            "nav": ("home", "workouts", "admin_trainers", "admin_console"),
+            "nav": ("home", "workouts", "admin_trainers", "admin_console", "admin_reports"),
             "actions": ("logout",),
             "active": "home",
         },
@@ -766,7 +785,7 @@ PAGE_NAV_CONFIG = {
             "active": "workouts",
         },
         "admin": {
-            "nav": ("home", "workouts", "admin_trainers", "admin_console"),
+            "nav": ("home", "workouts", "admin_trainers", "admin_console", "admin_reports"),
             "actions": ("logout",),
             "active": "workouts",
         },
@@ -797,7 +816,7 @@ PAGE_NAV_CONFIG = {
             "active": "profile",
         },
         "admin": {
-            "nav": ("home", "workouts", "admin_approvals", "admin_trainers", "admin_schedule", "admin_catalog", "admin_pricing"),
+            "nav": ("home", "workouts", "admin_approvals", "admin_trainers", "admin_schedule", "admin_catalog", "admin_pricing", "admin_reports"),
             "actions": ("logout",),
             "active": None,
         },
@@ -814,7 +833,7 @@ PAGE_NAV_CONFIG = {
             "active": "change_password",
         },
         "admin": {
-            "nav": ("home", "admin_console", "change_password"),
+            "nav": ("home", "admin_console", "admin_reports", "change_password"),
             "actions": ("logout",),
             "active": "change_password",
         },
@@ -826,7 +845,7 @@ PAGE_NAV_CONFIG = {
             "active": "purchase",
         },
         "admin": {
-            "nav": ("home", "workouts", "admin_console", "purchase"),
+            "nav": ("home", "workouts", "admin_console", "admin_reports", "purchase"),
             "actions": ("logout",),
             "active": "purchase",
         },
@@ -848,7 +867,7 @@ PAGE_NAV_CONFIG = {
             "active": None,
         },
         "admin": {
-            "nav": ("home", "workouts", "admin_console"),
+            "nav": ("home", "workouts", "admin_console", "admin_reports"),
             "actions": ("logout",),
             "active": None,
         },
@@ -865,7 +884,7 @@ PAGE_NAV_CONFIG = {
             "active": "my_schedule",
         },
         "admin": {
-            "nav": ("home", "workouts", "admin_schedule", "admin_console"),
+            "nav": ("home", "workouts", "admin_schedule", "admin_console", "admin_reports"),
             "actions": ("logout",),
             "active": "admin_schedule",
         },
@@ -886,9 +905,9 @@ PAGE_NAV_CONFIG = {
     },
     "admin_reports": {
         "admin": {
-            "nav": ("home", "admin_console", "admin_trainers", "admin_schedule", "admin_catalog"),
+            "nav": ("home", "workouts", "admin_trainers", "admin_console", "admin_reports"),
             "actions": ("logout",),
-            "active": "admin_console",
+            "active": "admin_reports",
         },
     },
     "admin_schedule": {
@@ -1032,6 +1051,15 @@ def build_nav_button_catalog(page_id):
             "section_id": "membership-plans",
             "allowed_roles": {"admin"},
         },
+        "admin_reports": {
+            "id": "admin_reports",
+            "label": "Reports",
+            "href": url_for("admin_special_workouts_report"),
+            "icon": "reports",
+            "variant": "nav",
+            "method": "get",
+            "allowed_roles": {"admin"},
+        },
         "login": {
             "id": "login",
             "label": "Log in",
@@ -1097,6 +1125,7 @@ def get_page_navigation(
                 "admin_schedule",
                 "admin_catalog",
                 "admin_pricing",
+                "admin_reports",
             )
             if active_button == "__default__":
                 resolved_active = ADMIN_SECTIONS[raw_section]["nav_id"]
@@ -1385,6 +1414,133 @@ def trainee_profile():
         admin_data=None,
         active_section=None,
         active_section_meta=None,
+    )
+
+
+app.add_template_filter(format_shekel_price, "shekels")
+
+
+def format_month_label(month):
+    return datetime.strptime(month, "%Y-%m").strftime("%B %Y")
+
+
+app.add_template_filter(format_month_label, "month_label")
+
+
+# The reports in the order they are shown, on the reports pages and in the Admin Console.
+REPORTS = (
+    {"id": "special-workouts", "label": "Special Workouts", "endpoint": "admin_special_workouts_report",
+     "sheets": special_workouts_sheets},
+    {"id": "monthly-income", "label": "Monthly Income", "endpoint": "admin_reports", "sheets": income_sheets},
+    {"id": "best-trainer", "label": "Best Trainer", "endpoint": "admin_best_trainer_report",
+     "sheets": best_trainer_sheets},
+    {"id": "new-members", "label": "New Members", "endpoint": "admin_new_members_report",
+     "sheets": new_members_sheets},
+)
+app.jinja_env.globals["reports"] = REPORTS
+
+
+@app.route("/admin/reports/<report_id>/excel")
+@admin_required
+def admin_download_report(report_id):
+    report = next((item for item in REPORTS if item["id"] == report_id), None)
+    if report is None:
+        abort(404)
+    now = datetime.now()
+    with closing(get_connection(app.config["DATABASE"])) as connection:
+        sheets = report["sheets"](connection, now, WORKOUT_DURATION_MINUTES)
+    return send_file(
+        build_workbook(sheets),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=f"fittau-{report_id}-{now:%Y-%m-%d}.xlsx",
+        max_age=0,
+    )
+
+
+@app.route("/admin/reports")
+@admin_required
+def admin_reports():
+    current_month = date.today().strftime("%Y-%m")
+    selected_type = request.args.get("type", "")
+    if selected_type not in INCOME_TYPES:
+        selected_type = None
+    sort = request.args.get("sort", "")
+    if sort not in BUYER_ORDERS:
+        sort = "paid"
+
+    with closing(get_connection(app.config["DATABASE"])) as connection:
+        months = get_income_months(connection, current_month)
+        month = request.args.get("month", "")
+        if month not in months:
+            month = current_month
+        report = get_income_report(connection, month, selected_type, sort)
+
+    return render_template(
+        "admin/reports.html",
+        report=report,
+        sort=sort,
+        month=month,
+        month_label=format_month_label(month),
+        months=[(value, format_month_label(value)) for value in months],
+    )
+
+
+@app.route("/admin/reports/special-workouts")
+@admin_required
+def admin_special_workouts_report():
+    current_year = date.today().strftime("%Y")
+    with closing(get_connection(app.config["DATABASE"])) as connection:
+        years = get_special_workout_years(connection, current_year)
+        year = request.args.get("year", "")
+        if year not in years:
+            year = current_year
+        report = get_special_workouts_report(
+            connection, year, request.args.get("month"), request.args.get("workout")
+        )
+
+    selected = report["selected"]
+    return render_template(
+        "admin/special_workouts_report.html",
+        report=report,
+        selected=selected,
+        selected_month=selected["month"] if selected else None,
+        year=year,
+        years=years,
+    )
+
+
+@app.route("/admin/reports/best-trainer")
+@admin_required
+def admin_best_trainer_report():
+    now = datetime.now()
+    with closing(get_connection(app.config["DATABASE"])) as connection:
+        months = get_taught_months(connection, now, WORKOUT_DURATION_MINUTES)
+        month = request.args.get("month", "")
+        if month not in months:
+            month = now.strftime("%Y-%m")
+        report = get_best_trainer_report(
+            connection, month, now, WORKOUT_DURATION_MINUTES, request.args.get("trainer")
+        )
+
+    return render_template(
+        "admin/best_trainer_report.html", report=report, month=month, months=months
+    )
+
+
+@app.route("/admin/reports/new-members")
+@admin_required
+def admin_new_members_report():
+    current_year = date.today().strftime("%Y")
+    with closing(get_connection(app.config["DATABASE"])) as connection:
+        years = get_new_member_years(connection, current_year)
+        year = request.args.get("year", "")
+        if year not in years:
+            year = current_year
+        report = get_new_members_report(connection, year, request.args.get("month"))
+
+    return render_template(
+        "admin/new_members_report.html", report=report, selected=report["selected"], year=year, years=years
     )
 
 
@@ -2274,13 +2430,38 @@ SPECIAL_WORKOUT_IMAGES = (
 
 DEFAULT_SPECIAL_WORKOUT_IMAGE = "images/workouts/dressage_precision.svg"
 
+# The same horses as on the workouts page, without the scenery, for the reports graph.
+WORKOUT_HORSE_IMAGES = {
+    ADVANCED_JUMPING_CUTOUT_IMAGE: "images/horses/advanced-jumping.webp",
+    CROSS_COUNTRY_CUTOUT_IMAGE: "images/horses/cross-country.webp",
+    CANTER_GALLOP_CUTOUT_IMAGE: "images/horses/canter-gallop.webp",
+    DRESSAGE_CUTOUT_IMAGE: "images/horses/dressage-basics.webp",
+    SEAT_BALANCE_CUTOUT_IMAGE: "images/horses/seat-balance.webp",
+    SHOW_JUMPING_CUTOUT_IMAGE: "images/horses/show-jumping.webp",
+    TRAIL_RIDE_CUTOUT_IMAGE: "images/horses/trail-ride.webp",
+}
 
-def get_special_workout_image(name):
+
+def get_special_workout_image_path(name):
     lowered = name.casefold()
     for keywords, static_path in SPECIAL_WORKOUT_IMAGES:
         if any(keyword in lowered for keyword in keywords):
-            return url_for("static", filename=static_path)
-    return url_for("static", filename=DEFAULT_SPECIAL_WORKOUT_IMAGE)
+            return static_path
+    return DEFAULT_SPECIAL_WORKOUT_IMAGE
+
+
+def get_special_workout_image(name):
+    return url_for("static", filename=get_special_workout_image_path(name))
+
+
+app.add_template_filter(format_display_date, "display_date")
+
+
+@app.template_filter("workout_horse")
+def get_workout_horse_image(name):
+    """The horse of a workout; types without a horse of their own keep their workouts page picture."""
+    static_path = get_special_workout_image_path(name)
+    return url_for("static", filename=WORKOUT_HORSE_IMAGES.get(static_path, static_path))
 
 
 def time_to_minutes(raw_time):

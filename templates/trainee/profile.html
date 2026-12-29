@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>{{ (active_section_meta.short_label ~ ' · Admin Console | Fittau') if (is_admin and active_section_meta) else ('Admin Console | Fittau' if is_admin else 'Profile | Fittau') }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=61) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=79) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
-    <script src="{{ url_for('static', filename='page-transition.js', v=6) }}" defer></script>
+    <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
 </head>
 <body class="scene-profile">
     {% set nav = get_page_navigation('profile') %}
@@ -84,6 +84,31 @@
             {% endwith %}
 
             <div class="admin-sections">
+                {% if not active_section %}
+                <section class="profile-card" id="reports" aria-labelledby="reports-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Studio data</p>
+                            <h2 id="reports-heading">Reports</h2>
+                        </div>
+                        <span class="readonly-pill">{{ reports|length }} reports</span>
+                    </div>
+                    <ul class="report-list">
+                        {% for item in reports %}
+                            <li>
+                                <a class="workout-link" href="{{ url_for(item.endpoint) }}">{{ item.label }}</a>
+                                <a class="button button-primary button-compact" href="{{ url_for('admin_download_report', report_id=item.id) }}" download aria-label="Download {{ item.label }} as an Excel file">
+                                    <svg class="btn-inline-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                        <path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"></path>
+                                    </svg>
+                                    <span>Download Excel</span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+                {% endif %}
+
                 {% if not active_section or active_section == 'pending-users' %}
                 <section class="profile-card" id="pending-users" aria-labelledby="pending-users-heading">
                     <div class="profile-card-header">

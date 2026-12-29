@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2D1445">
+    <title>Best Trainer Report | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=79) }}">
+    <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
+    <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
+    <script src="{{ url_for('static', filename='chart-tip.js', v=2) }}" defer></script>
+</head>
+<body class="scene-profile">
+    {% set nav = get_page_navigation('admin_reports') %}
+    {% include 'partials/navbar.html' %}
+
+    {% macro trainer_url(trainer) -%}
+        {{ url_for('admin_best_trainer_report', month=month, trainer=trainer.trainer_id, _anchor='trainer-workouts') }}
+    {%- endmacro %}
+
+    <main class="profile-main">
+        <section class="profile-intro" aria-labelledby="reports-heading">
+            <p class="eyebrow">Reports</p>
+            <h1 class="profile-title" id="reports-heading">Best Trainer</h1>
+        </section>
+        {% include 'partials/report_tabs.html' %}
+
+        <div class="admin-sections">
+            <section class="profile-card income-card" aria-labelledby="best-heading">
+                <div class="profile-card-header income-header">
+                    <div class="best-trainer">
+                        {% if report.best %}
+                            <img class="best-medal" src="{{ url_for('static', filename='images/2-coin.svg') }}" alt="First place medal">
+                        {% endif %}
+                        <div>
+                            <p class="card-kicker">Best {{ 'trainers' if report.best|length > 1 else 'trainer' }} · {{ month|month_label }}</p>
+                            <h2 class="best-names" id="best-heading">
+                                {% for trainer in report.best %}
+                                    <a class="workout-link" href="{{ trainer_url(trainer) }}"><bdi>{{ trainer.name }}</bdi></a>
+                                {% else %}
+                                    No workouts taught yet
+                                {% endfor %}
+                            </h2>
+                        </div>
+                    </div>
+                    <form class="income-month-form" method="get" action="{{ url_for('admin_best_trainer_report') }}">
+                        <div class="form-field">
+                            <select name="month" aria-label="Month">
+                                {% for value in months %}
+                                    <option value="{{ value }}"{% if value == month %} selected{% endif %}>{{ value|month_label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button class="button button-primary button-compact" type="submit">Show</button>
+                    </form>
+                </div>
+
+                {% if report.trainers %}
+                <p class="trainer-note">Workouts taught by each trainer. Upcoming workouts are not counted.{% if report.trainers|length > 6 %} Scroll the graph to see all {{ report.trainers|length }} trainers.{% endif %}</p>
+                <ol class="popular-chart trainer-chart" style="--count: {{ report.trainers|length }}" aria-label="Workouts taught by each trainer in {{ month|month_label }}">
+                    {% for trainer in report.trainers %}
+                        <li>
+                            <a class="popular-month{{ ' is-selected' if trainer.is_best else '' }}{{ ' is-opened' if trainer == report.selected else '' }}" data-tip="trainer-tip-{{ loop.index }}" href="{{ trainer_url(trainer) }}"{% if trainer == report.selected %} aria-current="true"{% endif %}>
+                                <span class="popular-plot" style="--size: {{ '%.2f'|format(trainer.bar_percent) }}">
+                                    <span class="popular-value">{{ trainer.workouts }}</span>
+                                    <span class="popular-bar"></span>
+                                </span>
+                                <span class="popular-label"><bdi>{{ trainer.name }}</bdi></span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ol>
+                {% endif %}
+            </section>
+
+            {% if report.selected %}
+                <section class="profile-card income-card" id="trainer-workouts" aria-labelledby="trainer-workouts-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">Workouts taught · {{ month|month_label }}</p>
+                            <h2 id="trainer-workouts-heading"><bdi>{{ report.selected.name }}</bdi></h2>
+                        </div>
+                    </div>
+                    <div class="report-table-wrap" tabindex="0" role="region" aria-labelledby="trainer-workouts-heading">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Workout type</th>
+                                    <th scope="col" class="is-number">Workouts taught</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in report.workout_types %}
+                                    <tr>
+                                        <td>{{ item.workout_type }}</td>
+                                        <td class="is-number">{{ item.workouts }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th scope="row">Total</th>
+                                    <td class="is-number">{{ report.selected.workouts }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </section>
+            {% elif report.best %}
+                <p class="income-empty">Press a trainer's name to see the workouts they taught.</p>
+            {% endif %}
+        </div>
+    </main>
+
+    {# Detail boxes for the chart. They sit outside the card so they can follow the mouse anywhere. #}
+    {% for trainer in report.trainers %}
+        <div class="chart-tip" id="trainer-tip-{{ loop.index }}" aria-hidden="true" hidden>
+            <p class="chart-tip-title">{{ trainer.name }}</p>
+            <p class="chart-tip-amount">{{ trainer.workouts }} {{ 'workout' if trainer.workouts == 1 else 'workouts' }}</p>
+            <p>{{ trainer.regular_workouts }} regular · {{ trainer.special_workouts }} special</p>
+            <p>{{ month|month_label }}</p>
+            <p class="chart-tip-hint">Click to see the workout types</p>
+        </div>
+    {% endfor %}
+</body>
+</html>

@@ -1,0 +1,5 @@
+<nav class="report-tabs" aria-label="Reports">
+    {% for item in reports %}
+        <a class="choice-btn{{ ' is-active' if request.endpoint == item.endpoint else '' }}" href="{{ url_for(item.endpoint) }}"{% if request.endpoint == item.endpoint %} aria-current="page"{% endif %}>{{ item.label }}</a>
+    {% endfor %}
+</nav>

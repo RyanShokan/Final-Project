@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2D1445">
+    <title>Special Workouts Report | Fittau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=79) }}">
+    <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
+    <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
+    <script src="{{ url_for('static', filename='chart-tip.js', v=2) }}" defer></script>
+</head>
+<body class="scene-profile">
+    {% set nav = get_page_navigation('admin_reports') %}
+    {% include 'partials/navbar.html' %}
+
+    <main class="profile-main">
+        <section class="profile-intro" aria-labelledby="reports-heading">
+            <p class="eyebrow">Reports</p>
+            <h1 class="profile-title" id="reports-heading">Special Workouts</h1>
+        </section>
+        {% include 'partials/report_tabs.html' %}
+
+        <div class="admin-sections">
+            <section class="profile-card income-card" aria-labelledby="popular-heading">
+                <div class="profile-card-header income-header">
+                    <div>
+                        <p class="card-kicker">Most popular each month</p>
+                        <h2 id="popular-heading">{{ year }}</h2>
+                    </div>
+                    <form class="income-month-form" method="get" action="{{ url_for('admin_special_workouts_report') }}">
+                        <div class="form-field">
+                            <select name="year" aria-label="Year">
+                                {% for value in years %}
+                                    <option value="{{ value }}"{% if value == year %} selected{% endif %}>{{ value }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button class="button button-primary button-compact" type="submit">Show</button>
+                    </form>
+                </div>
+
+                <ol class="popular-chart" aria-label="Most popular special workout in each month of {{ year }}, by number of people">
+                    {% for item in report.months %}
+                        <li>
+                            {% if item.workout_name %}
+                                <a class="popular-month{{ ' is-selected' if item.month == selected_month else '' }}" href="{{ url_for('admin_special_workouts_report', year=year, month=item.month, _anchor='month-workouts') }}" data-tip="popular-tip-{{ item.month }}" aria-label="{{ item.month|month_label }}: {{ item.workout_name }}, {{ item.people }} {{ 'person' if item.people == 1 else 'people' }}. Show all workouts of this month."{% if item.month == selected_month %} aria-current="true"{% endif %}>
+                                    <span class="popular-plot" style="--size: {{ '%.2f'|format(item.bar_percent) }}">
+                                        <span class="popular-value">{{ item.people }}</span>
+                                        <img class="popular-horse" src="{{ item.workout_name|workout_horse }}" alt="">
+                                        <span class="popular-bar"></span>
+                                    </span>
+                                    <span class="popular-label">{{ (item.month|month_label)[:3] }}</span>
+                                    <span class="popular-name">{{ item.workout_name }}</span>
+                                </a>
+                            {% else %}
+                                <div class="popular-month is-empty">
+                                    <span class="popular-plot"></span>
+                                    <span class="popular-label">{{ (item.month|month_label)[:3] }}</span>
+                                    <span class="popular-name">–</span>
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            {% if selected %}
+                <section class="profile-card income-card" id="month-workouts" aria-labelledby="month-workouts-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">{{ selected.month|month_label }}</p>
+                            <h2 id="month-workouts-heading">All Special Workouts</h2>
+                        </div>
+                    </div>
+                    <div class="report-table-wrap" tabindex="0" role="region" aria-labelledby="month-workouts-heading">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Workout</th>
+                                    <th scope="col" class="is-number">Users applied</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for workout in report.month_workouts %}
+                                    {% set is_open = workout.workout_name == report.workout_name %}
+                                    <tr{% if is_open %} class="is-open"{% endif %}>
+                                        <td>
+                                            {% if workout.people %}
+                                                <a class="workout-link" href="{{ url_for('admin_special_workouts_report', year=year, month=selected.month, workout=workout.workout_name, _anchor='applicants') }}"{% if is_open %} aria-current="true"{% endif %}>{{ workout.workout_name }}</a>
+                                            {% else %}
+                                                {{ workout.workout_name }}
+                                            {% endif %}
+                                        </td>
+                                        <td class="is-number">{{ workout.people }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% else %}
+                <p class="income-empty">Press a month in the graph to see all its workouts.</p>
+            {% endif %}
+
+            {% if report.workout_name %}
+                <section class="profile-card income-card" id="applicants" aria-labelledby="applicants-heading">
+                    <div class="profile-card-header">
+                        <div>
+                            <p class="card-kicker">{{ selected.month|month_label }}</p>
+                            <h2 id="applicants-heading">{{ report.workout_name }}</h2>
+                        </div>
+                    </div>
+                    <div class="report-table-wrap" tabindex="0" role="region" aria-labelledby="applicants-heading">
+                        <table class="report-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">Email</th>
+                                    <th scope="col" class="is-number">Times applied in {{ year }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for applicant in report.applicants %}
+                                    <tr>
+                                        <td><bdi>{{ applicant.name }}</bdi></td>
+                                        <td>{{ applicant.email }}</td>
+                                        <td class="is-number">{{ applicant.times_in_year }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% elif selected %}
+                <p class="income-empty">Press a workout name to see who applied.</p>
+            {% endif %}
+        </div>
+    </main>
+
+    {# Detail boxes for the chart. They sit outside the card so they can follow the mouse anywhere. #}
+    {% for item in report.months if item.workout_name %}
+        <div class="chart-tip" id="popular-tip-{{ item.month }}" aria-hidden="true" hidden>
+            <p class="chart-tip-title">{{ item.workout_name }}</p>
+            <p class="chart-tip-amount">{{ item.people }} {{ 'person' if item.people == 1 else 'people' }}</p>
+            <p>{{ item.month|month_label }}</p>
+            {% if item.tied_with %}<p>Tied with {{ item.tied_with|join(', ') }}</p>{% endif %}
+            <p class="chart-tip-hint">Click to see all workouts</p>
+        </div>
+    {% endfor %}
+</body>
+</html>
