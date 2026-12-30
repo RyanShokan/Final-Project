@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Fittau | Training &amp; Excellence</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=93) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=96) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
 </head>
 <body class="scene-home">
     {% set nav = get_page_navigation('home') %}
     {% include 'partials/navbar.html' %}
-    <a class="help-button" href="{{ url_for('help_guide') }}">
+    <a class="help-button help-glass" href="{{ url_for('help_guide') }}">
         <span class="help-button-mark" aria-hidden="true">?</span>
         <span class="help-button-label">Need help?</span>
     </a>
@@ -52,19 +52,32 @@
             </div>
         </section>
 
-        <section class="highlights" aria-label="Our approach">
-            <article class="highlight-point">
-                <h2>Horse-First Wellbeing</h2>
-                <p>Thoughtful conditioning and balanced workloads that protect the horse across every recurring and specialty ride.</p>
-            </article>
-            <article class="highlight-point">
-                <h2>Structured Schedules &amp; Coaches</h2>
-                <p>Clear weekly slots, certified instructors for specialized sessions, and transparent booking rules.</p>
-            </article>
-            <article class="highlight-point">
-                <h2>Memberships &amp; Reporting</h2>
-                <p>Streamlined subscriptions, health-declaration tracking, and real-time registration and revenue reports.</p>
-            </article>
+        {# The three links on the land depend on who is looking. #}
+        {% if is_admin %}
+            {% set land_links = [
+                (url_for('workouts'), 'Workouts', 'Every class and specialty ride, with trainers and dates.'),
+                (url_for('trainee_profile'), 'Admin Console', 'Approve trainees, assign trainers and set prices.'),
+                (url_for('admin_reports'), 'Reports', 'Income, special workouts, trainers and new members.')
+            ] %}
+        {% elif current_user and current_user['approved'] %}
+            {% set land_links = [
+                (url_for('workouts'), 'Workouts', 'Regular classes and specialty rides, paced for you and your horse.'),
+                (url_for('trainee_schedule'), 'My Schedule', 'The rides you have booked, and who is coaching them.'),
+                (url_for('trainee_purchase'), 'Membership', 'Choose a plan and keep your place in the saddle.')
+            ] %}
+        {% else %}
+            {% set land_links = [
+                (url_for('workouts'), 'Workouts', 'Regular classes and specialty rides, paced for you and your horse.'),
+                (url_for('trainee_profile'), 'My Profile', 'Your details and the status of your account.') if current_user
+                    else (url_for('register'), 'Join Fittau', 'Create an account and choose your first ride.'),
+                (url_for('help_guide'), 'Help Guide', 'How to sign up, book a ride and buy a membership.')
+            ] %}
+        {% endif %}
+        <section class="home-land" aria-label="Explore Fittau">
+            <p class="home-land-title">Ride well. <em>Come back tomorrow.</em></p>
+            {% for href, title, text in land_links %}
+                <a class="home-land-link" href="{{ href }}"><strong>{{ title }}</strong><span>{{ text }}</span></a>
+            {% endfor %}
         </section>
     </main>
 </body>

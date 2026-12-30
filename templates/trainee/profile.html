@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>{{ (active_section_meta.short_label ~ ' · Admin Console | Fittau') if (is_admin and active_section_meta) else ('Admin Console | Fittau' if is_admin else 'Profile | Fittau') }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=93) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=96) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
 </head>
@@ -93,11 +93,18 @@
                         </div>
                         <span class="readonly-pill">{{ reports|length }} reports</span>
                     </div>
-                    <ul class="report-list">
+                    {# The icons are only shown on phones, where each report is a square. #}
+                    {% set report_icons = {
+                        'special-workouts': 'M12 3.5 14.3 9l5.7.5-4.3 3.7 1.3 5.5L12 15.8l-5 2.9 1.3-5.5L4 9.5l5.7-.5L12 3.5Z',
+                        'monthly-income': 'M4 4v16h16M8 16v-4M12 16V8M16 16v-6',
+                        'best-trainer': 'M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H4.5c0 3 1.3 4.5 3.8 4.5M16 6h3.5c0 3-1.3 4.5-3.8 4.5M12 13v4M8.5 20h7M12 17v3',
+                        'new-members': 'M9.5 11.7a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM3.8 19.5c.8-3.1 2.9-4.7 5.7-4.7s4.9 1.6 5.7 4.7M18.5 8v6M15.5 11h6'
+                    } %}
+                    <ul class="report-list report-tiles">
                         {% for item in reports %}
-                            <li>
-                                <a class="workout-link" href="{{ url_for(item.endpoint) }}">{{ item.label }}</a>
-                                <a class="button button-primary button-compact" href="{{ url_for('admin_download_report', report_id=item.id) }}" download aria-label="Download {{ item.label }} as an Excel file">
+                            <li class="report-tile">
+                                <a class="workout-link report-tile-link" href="{{ url_for(item.endpoint) }}"><svg class="report-tile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="{{ report_icons[item.id] }}"></path></svg><span>{{ item.label }}</span></a>
+                                <a class="button button-primary button-compact report-tile-download" href="{{ url_for('admin_download_report', report_id=item.id) }}" download aria-label="Download {{ item.label }} as an Excel file">
                                     <svg class="btn-inline-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                         <path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"></path>
                                     </svg>
