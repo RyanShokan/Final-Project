@@ -241,19 +241,6 @@ a {
     flex-wrap: wrap;
 }
 
-.role-badge {
-    padding: 6px 12px;
-    border: 1px solid rgba(212, 175, 55, .48);
-    border-radius: 999px;
-    background: rgba(212, 175, 55, .14);
-    color: #F2DE9F;
-    font-size: .74rem;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
 .header-logout-form {
     margin: 0;
 }
@@ -848,7 +835,7 @@ h1 span {
 }
 
 /* Workouts in dark mode: purple glass cards with light text, like the other panels. */
-.dark-mode .scene-workouts :is(.workout-guest-card, .workout-accordion, .workouts-callout, .workout-filter-group, .workout-count-summary, .tier-pill) {
+.dark-mode .scene-workouts :is(.workout-guest-card, .workout-accordion, .workouts-callout, .workout-filter-group, .workout-count-summary) {
     --plum: #FFFFFF;
     --muted: #EDE4F2;
     --purple: #F0DFB4;
@@ -872,16 +859,6 @@ h1 span {
 
 .dark-mode .scene-workouts .workout-count-summary {
     border: 1px solid var(--gold-border);
-}
-
-.dark-mode .scene-workouts .tier-member {
-    border-color: rgba(160, 226, 184, .5);
-    background: #1F4A35;
-    color: #DDF7E5;
-}
-
-.dark-mode .scene-workouts .tier-preview {
-    color: #FFEFC8;
 }
 
 /* The card drawings are pale, so they fade back behind the light text. */
@@ -2168,38 +2145,6 @@ h1.profile-title {
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
-}
-
-.tier-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 15px;
-    border: 1px solid;
-    border-radius: 999px;
-    font-size: .78rem;
-    font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    backdrop-filter: blur(8px);
-}
-
-.tier-guest {
-    border-color: rgba(118, 87, 125, .28);
-    background: rgba(255, 255, 255, .62);
-    color: var(--plum);
-}
-
-.tier-preview {
-    border-color: rgba(186, 146, 54, .42);
-    background: rgba(254, 247, 229, .82);
-    color: #775313;
-}
-
-.tier-member {
-    border-color: rgba(52, 114, 76, .3);
-    background: rgba(227, 245, 233, .85);
-    color: #245738;
 }
 
 @keyframes gentle-rise {
@@ -4477,10 +4422,6 @@ h1.profile-title {
         font-size: 1rem;
     }
 
-    .role-badge {
-        display: none;
-    }
-
     .purchase-grid,
     .admin-summary-bar {
         grid-template-columns: 1fr;
@@ -6433,11 +6374,6 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
         stroke: currentColor;
     }
 
-    .site-header .role-badge {
-        border-color: var(--bar-active);
-        background: var(--bar-active-bg);
-        color: var(--bar-active);
-    }
 }
 
 /* Computers and tablets */
@@ -6521,10 +6457,6 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
 
     .site-header .header-actions {
         gap: 4px;
-    }
-
-    .site-header .role-badge {
-        margin-right: 6px;
     }
 
     /* The Admin Console has more than five buttons, so they sit in two rows of equal columns. */
@@ -7705,4 +7637,281 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
 @media (min-width: 981px), (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) {
     .help-glass .help-button-mark { display: none; }
     .help-glass.help-glass { min-height: 48px; padding: 0 26px; border-radius: 24px; font-size: .95rem; }
+}
+
+/* FITTAU: one design for every form and card on the site.
+   Glass card + the pill buttons of the home page; log in, sign up and the regular workout also have a horse scene on top.
+   Pictures: static/images/card-tops/
+   The cards that hold a graph (.graph-card, on the report pages) keep their own look. */
+:root {
+    --cd-body: linear-gradient(180deg, rgba(253, 250, 255, .9), rgba(243, 235, 250, .84));
+    --cd-solid: #F8F3FC;
+    --cd-line: rgba(85, 36, 138, .2);
+    --cd-shadow: 0 1px 2px rgba(45, 20, 69, .08), 0 22px 44px -18px rgba(67, 34, 100, .34);
+    --cd-inner: rgba(255, 255, 255, .62);
+    --cd-field: rgba(255, 255, 255, .86);
+    --cd-field-line: #B9A2CB;
+    --cd-ink: #2B1638;
+    --cd-soft: #65556F;
+    --cd-accent: #55248A;
+    --cd-main: linear-gradient(180deg, #7443AC, #55248A);
+    --cd-main-hover: linear-gradient(180deg, #8250BC, #60299B);
+    --cd-main-press: #481C78;
+    --cd-clear: rgba(255, 252, 255, .72);
+    --cd-clear-hover: #FFFFFF;
+    --cd-clear-line: rgba(85, 36, 138, .42);
+    --cd-danger: #9C2F45;
+}
+.dark-mode {
+    --cd-body: linear-gradient(180deg, rgba(66, 45, 94, .94), rgba(50, 32, 74, .93));
+    --cd-solid: #3C2857;
+    --cd-line: rgba(240, 223, 180, .26);
+    --cd-shadow: 0 1px 2px rgba(12, 4, 22, .3), 0 22px 44px -18px rgba(8, 2, 16, .75);
+    --cd-inner: rgba(255, 255, 255, .06);
+    --cd-field: rgba(255, 255, 255, .09);
+    --cd-field-line: rgba(222, 202, 240, .42);
+    --cd-ink: #FFFFFF;
+    --cd-soft: #DCCFE8;
+    --cd-accent: #FBE6AC;
+    --cd-main: linear-gradient(180deg, #9665D0, #7440AE);
+    --cd-main-hover: linear-gradient(180deg, #A374DB, #804ABC);
+    --cd-main-press: #65359B;
+    --cd-clear: rgba(255, 255, 255, .08);
+    --cd-clear-hover: rgba(255, 255, 255, .17);
+    --cd-clear-line: rgba(251, 230, 172, .46);
+    --cd-danger: #FFB9C6;
+}
+
+/* ===== 1. The card ===== */
+:root:root:root body:not(.scene-home) :is(.auth-panel, .profile-card:where(:not(.graph-card)), .membership-plan-card, .workout-filter-panel, .workouts-callout, .workout-guest-card, .workout-accordion) {
+    --plum: var(--cd-ink);
+    --amethyst: var(--cd-ink);
+    --muted: var(--cd-soft);
+    border: 1px solid var(--cd-line);
+    border-radius: 28px;
+    background: var(--cd-body);
+    box-shadow: var(--cd-shadow);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+:root:root:root body:not(.scene-home) .profile-card:where(:not(.graph-card)).schedule-dialog { background: var(--cd-solid); }
+
+/* ===== 2. The scene on top: only on log in (.scene-stable), sign up (.scene-meadow) and the regular workout ===== */
+.auth-panel { --cd-top: 168px; }
+:root:root:root :is(.scene-stable, .scene-meadow) .auth-panel { position: relative; padding-top: calc(var(--cd-top) + 18px); }
+:root:root:root :is(.scene-stable, .scene-meadow) .auth-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--cd-top);
+    border-radius: 27px 27px 0 0;
+    background: var(--scene) right bottom / auto 100% repeat-x;
+    pointer-events: none;
+}
+
+.scene-stable { --scene: url("images/card-tops/login.webp"); }
+.scene-meadow { --scene: url("images/card-tops/register.webp"); }
+.workout-guest-card-featured, .workout-accordion[data-category="regular"] { --scene: url("images/card-tops/regular.webp"); }
+.dark-mode .scene-stable { --scene: url("images/card-tops/login-dark.webp"); }
+.dark-mode .scene-meadow { --scene: url("images/card-tops/register-dark.webp"); }
+.dark-mode :is(.workout-guest-card-featured, .workout-accordion[data-category="regular"]) { --scene: url("images/card-tops/regular-dark.webp"); }
+
+/* ===== 3. Workout cards =====
+   Regular workout: the scene with all seven breeds on top. */
+:root:root:root body:not(.scene-home) :is(.workout-guest-card, .workout-accordion) { overflow: hidden; }
+:root:root:root body:not(.scene-home) .workout-guest-card-featured { --cd-top: 176px; padding: calc(var(--cd-top) + 14px) 24px 24px; }
+:root:root:root body:not(.scene-home) .workout-accordion[data-category="regular"] { --cd-top: 200px; }
+:root:root:root body:not(.scene-home) .workout-accordion[data-category="regular"] .workout-accordion-trigger { padding-top: calc(var(--cd-top) + 14px); }
+:root:root:root body:not(.scene-home) .workout-guest-card-featured::before,
+:root:root:root body:not(.scene-home) .workout-accordion[data-category="regular"] .workout-accordion-trigger::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    width: auto;
+    height: var(--cd-top);
+    aspect-ratio: auto;
+    background: var(--scene) right bottom / auto 100% repeat-x;
+    -webkit-mask: none;
+    mask: none;
+}
+:root:root:root body:not(.scene-home) .workout-accordion[data-category="regular"] .workout-toggle-indicator { margin-top: 0; }
+/* Special workouts: a gentle purple band with the golden line instead of the scene.
+   The horse stands beside the text (see .has-cutout). */
+:is(.workout-guest-card-special, .workout-accordion[data-category="special"]) { --cd-top: 56px; --band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3ClinearGradient id='g'%3E%3Cstop stop-color='%23DCCBEF'/%3E%3Cstop offset='1' stop-color='%23CDB6E6'/%3E%3C/linearGradient%3E%3Cpath d='M0 46C90 30 170 34 270 44S470 60 600 42V0H0Z' fill='url(%23g)'/%3E%3Cpath d='M0 46C90 30 170 34 270 44S470 60 600 42' fill='none' stroke='%23C9A24C' stroke-width='1.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+.dark-mode :is(.workout-guest-card-special, .workout-accordion[data-category="special"]) { --band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3ClinearGradient id='g'%3E%3Cstop stop-color='%236B4A94'/%3E%3Cstop offset='1' stop-color='%237D59A8'/%3E%3C/linearGradient%3E%3Cpath d='M0 46C90 30 170 34 270 44S470 60 600 42V0H0Z' fill='url(%23g)'/%3E%3Cpath d='M0 46C90 30 170 34 270 44S470 60 600 42' fill='none' stroke='%23E5C97A' stroke-width='1.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+:root:root:root body:not(.scene-home) .workout-guest-card-special::before,
+:root:root:root body:not(.scene-home) .workout-accordion[data-category="special"] .workout-accordion-trigger::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--cd-top);
+    background: var(--band) center / 100% 100% no-repeat;
+    pointer-events: none;
+}
+:root:root:root body:not(.scene-home) .workout-guest-card-special { padding-top: calc(var(--cd-top) + 12px); }
+:root:root:root body:not(.scene-home) .workout-accordion[data-category="special"] .workout-accordion-trigger { padding-top: calc(var(--cd-top) + 12px); }
+:root:root:root body:not(.scene-home) .has-cutout .workout-card-media { background: none; }
+:root:root:root body:not(.scene-home) .workout-guest-card .workout-type-name { text-shadow: none; }
+
+/* the arrow of an open workout card */
+:root:root:root body:not(.scene-home) .workout-accordion.is-open .toggle-chevron-circle { border-color: transparent; background: var(--cd-main); color: #FFFFFF; }
+:root:root:root body:not(.scene-home) .workout-accordion.is-open .toggle-chevron-circle svg { stroke: #FFFFFF; }
+
+/* ===== 4. Panels inside a card ===== */
+:root:root:root body:not(.scene-home) :is(.auth-panel, .profile-card:where(:not(.graph-card)), .membership-plan-card) :is(.detail-row, .purchase-period-box, .profile-declaration-toggle, .admin-subpanel, .admin-item, .cert-fieldset, .plan-price-block) {
+    border: 1px solid var(--cd-line);
+    border-radius: 18px;
+    background: var(--cd-inner);
+    box-shadow: none;
+}
+
+/* ===== 5. Fields ===== */
+:root:root:root body:not(.scene-home) :is(.auth-panel, .profile-card:where(:not(.graph-card)), .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+    min-height: 50px;
+    padding-inline: 18px;
+    border: 1px solid var(--cd-field-line);
+    border-radius: 16px;
+    background-color: var(--cd-field);
+    color: var(--cd-ink);
+    box-shadow: inset 0 1px 2px rgba(45, 20, 69, .07);
+    transition: border-color .18s ease-out, box-shadow .18s ease-out, background-color .18s ease-out;
+}
+:root:root:root body:not(.scene-home) :is(.auth-panel, .profile-card:where(:not(.graph-card)), .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea):hover { border-color: var(--cd-accent); }
+:root:root:root body:not(.scene-home) :is(.auth-panel, .profile-card:where(:not(.graph-card)), .membership-plan-card, .workout-filter-panel) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea):focus-visible {
+    border-color: var(--cd-accent);
+    outline: 3px solid color-mix(in srgb, var(--cd-accent) 28%, transparent);
+    outline-offset: 0;
+}
+:root:root:root body:not(.scene-home) .password-input-wrap input { padding-right: 54px; }
+.dark-mode select option { background: #3C2857; color: #FFFFFF; }
+
+/* ===== 6. Buttons: the pills of the home page, everywhere ===== */
+:root:root:root body:not(.scene-home) main .button,
+:root:root:root body:not(.scene-home) dialog .button {
+    position: relative;
+    min-height: 48px;
+    padding: 0 26px;
+    border: 0;
+    border-radius: 999px;
+    font-weight: 600;
+    letter-spacing: 0;
+    transition: background-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
+}
+:root:root:root body:not(.scene-home) main .button-compact, :root:root:root body:not(.scene-home) dialog .button-compact { min-height: 42px; padding: 0 20px; }
+:root:root:root body:not(.scene-home) :is(main, dialog) .button-primary {
+    background: var(--cd-main);
+    color: #FFFFFF;
+    box-shadow: 0 2px 3px rgba(45, 20, 69, .16), 0 8px 18px -6px rgba(85, 36, 138, .42);
+}
+:root:root:root body:not(.scene-home) :is(main, dialog) .button-primary:hover { background: var(--cd-main-hover); }
+:root:root:root body:not(.scene-home) :is(main, dialog) .button-primary:active { background: var(--cd-main-press); }
+:root:root:root body:not(.scene-home) :is(main, dialog) :is(.button-secondary, .dates-toggle-btn, .button-danger) {
+    background: var(--cd-clear);
+    color: var(--cd-accent);
+    box-shadow: inset 0 0 0 1.5px var(--cd-clear-line);
+}
+:root:root:root body:not(.scene-home) :is(main, dialog) :is(.button-secondary, .dates-toggle-btn, .button-danger):hover { background: var(--cd-clear-hover); }
+:root:root:root body:not(.scene-home) :is(main, dialog) .button-danger { color: var(--cd-danger); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cd-danger) 50%, transparent); }
+:root:root:root body:not(.scene-home) main .dates-toggle-btn { border: 0; border-radius: 999px; min-height: 42px; padding-inline: 18px; }
+:root:root:root body:not(.scene-home) main .has-cutout .dates-toggle-btn { min-height: 38px; padding-inline: 12px; }
+:root:root:root body:not(.scene-home) :is(main, dialog) :is(.button, .dates-toggle-btn):focus-visible { outline: 3px solid var(--cd-accent); outline-offset: 3px; }
+:root:root:root body:not(.scene-home) :is(main, dialog) .button:active { transform: translateY(1px); }
+:root:root:root body:not(.scene-home) :is(main, dialog) .button:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Small choice buttons (time of day, All / Regular / Special, Calendar / List) */
+:root:root:root body:not(.scene-home) main :is(.time-filter-btn, .workout-filter-group) { border-radius: 18px; }
+:root:root:root body:not(.scene-home) main :is(.filter-pill, .schedule-view-btn) { border-radius: 14px; }
+:root:root:root body:not(.scene-home) main :is(.time-filter-btn, .filter-pill).is-selected {
+    border-color: transparent;
+    background: var(--cd-main);
+    color: #FFFFFF;
+    box-shadow: inset 0 0 0 3px transparent, 0 6px 14px -6px rgba(85, 36, 138, .5);
+}
+:root:root:root body:not(.scene-home) main :is(.time-filter-btn, .filter-pill).is-selected * { color: inherit; }
+
+/* ===== 7. Phones ===== */
+@media (max-width: 760px) {
+    .auth-panel { --cd-top: 128px; }
+    :root:root:root body:not(.scene-home) .workout-guest-card-featured { --cd-top: 168px; padding: calc(var(--cd-top) + 10px) 20px 20px; }
+    :root:root:root body:not(.scene-home) .workout-accordion[data-category="regular"] { --cd-top: 168px; }
+    :root:root:root body:not(.scene-home) :is(.auth-panel, .profile-card:where(:not(.graph-card)):not(#schedule-calendar), .membership-plan-card) { border-radius: 24px; }
+    :root:root:root :is(.scene-stable, .scene-meadow) .auth-panel { padding-top: calc(var(--cd-top) + 12px); }
+    :root:root:root :is(.scene-stable, .scene-meadow) .auth-panel::before { border-radius: 23px 23px 0 0; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    :root:root:root body:not(.scene-home) :is(.auth-panel, .profile-card:where(:not(.graph-card)), .membership-plan-card, .workout-filter-panel, .workouts-callout, .workout-guest-card, .workout-accordion) { background: var(--cd-solid); }
+}
+
+/* ===== 8. Help guide cards: the same glass ===== */
+:root:root:root .scene-help .help-card {
+    border-color: var(--cd-line);
+    border-radius: 28px;
+    background: var(--cd-body);
+    box-shadow: var(--cd-shadow);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+:root:root:root .scene-help .help-step-next { border-radius: 0 0 27px 27px; }
+@media (prefers-reduced-transparency: reduce) {
+    :root:root:root .scene-help .help-card { background: var(--cd-solid); }
+}
+
+/* ===== 9. Small fits ===== */
+/* the month form of a graph card keeps its size */
+:root:root:root body:not(.scene-home) main .graph-card .button-compact { padding-inline: 17px; }
+@media (max-width: 760px) {
+    :root:root:root body:not(.scene-home) .profile-card .cert-fieldset { padding: 8px 10px 12px; }
+}
+
+/* ===== 10. Report pages: tabs, "Filter by" and the three income buttons ===== */
+:root:root:root body:not(.scene-home) main .choice-btn,
+:root:root:root body:not(.scene-home) main .income-buttons .summary-chip {
+    border: 0;
+    background: var(--cd-body); /* nearly solid, because the portraits hang behind them */
+    color: var(--cd-accent);
+    box-shadow: inset 0 0 0 1.5px var(--cd-clear-line);
+    transition: background-color .18s ease-out, box-shadow .18s ease-out;
+}
+:root:root:root body:not(.scene-home) main .choice-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: 999px;
+    font-weight: 600;
+}
+:root:root:root body:not(.scene-home) main .income-buttons .summary-chip { align-items: center; padding: 14px 20px; border-radius: 28px; text-align: center; }
+:root:root:root body:not(.scene-home) main .income-buttons .summary-chip * { color: inherit; }
+:root:root:root body:not(.scene-home) main .income-buttons .income-button-title { justify-content: center; }
+:root:root:root body:not(.scene-home) main .income-buttons .summary-chip-label { font-size: .88rem; }
+:root:root:root body:not(.scene-home) main :is(.choice-btn, .income-buttons .summary-chip):hover { background: var(--cd-solid); }
+:root:root:root body:not(.scene-home) main :is(.choice-btn, .income-buttons .summary-chip).is-active {
+    background: var(--cd-main);
+    color: #FFFFFF;
+    box-shadow: 0 2px 3px rgba(45, 20, 69, .16), 0 8px 18px -6px rgba(85, 36, 138, .42);
+}
+:root:root:root body:not(.scene-home) main :is(.choice-btn, .income-buttons .summary-chip).is-active:hover { background: var(--cd-main-hover); }
+:root:root:root body:not(.scene-home) main .income-buttons .is-active .income-dot { box-shadow: 0 0 0 2px #FFFFFF; }
+:root:root:root body:not(.scene-home) main :is(.choice-btn, .income-buttons .summary-chip):focus-visible { outline: 3px solid var(--cd-accent); outline-offset: 3px; }
+
+/* "Signed in as admin": centered in the space above the header buttons */
+.admin-note {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 48px;
+    margin: 0;
+    color: #55248A;
+    font-size: .86rem;
+    font-weight: 600;
+    line-height: 48px;
+    text-align: center;
+    pointer-events: none;
+}
+.dark-mode .admin-note { color: #FBE6AC; }
+/* phones have no space above the header, so it sits right under it */
+@media (max-width: 760px) {
+    .admin-note { top: 80px; height: 18px; font-size: .74rem; line-height: 18px; }
 }

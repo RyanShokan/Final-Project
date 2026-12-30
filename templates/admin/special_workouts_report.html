@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Special Workouts Report | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=96) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=103) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
     <script src="{{ url_for('static', filename='chart-tip.js', v=2) }}" defer></script>
@@ -22,7 +22,7 @@
         {% include 'partials/report_tabs.html' %}
 
         <div class="admin-sections">
-            <section class="profile-card income-card" aria-labelledby="popular-heading">
+            <section class="profile-card income-card graph-card" aria-labelledby="popular-heading">
                 <div class="profile-card-header income-header">
                     <div>
                         <p class="card-kicker">Most popular each month</p>

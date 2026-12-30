@@ -1180,7 +1180,6 @@ def get_page_navigation(
         "action_items": resolve_items(selected_action_ids),
         "account_items": resolve_items(ACCOUNT_MENU_ITEMS),
         "show_role_badge": user_role == "admin",
-        "role_label": "Admin" if user_role == "admin" else None,
     }
 
 

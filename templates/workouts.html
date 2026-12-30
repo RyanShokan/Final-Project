@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Workouts | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=96) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=103) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
 </head>
@@ -50,13 +50,11 @@
 
             <div class="workouts-tier-panel">
                 {% if access_state == 1 %}
-                    <span class="tier-pill tier-guest">Guest Preview</span>
                     <div class="workouts-tier-actions">
                         <a class="button button-secondary button-compact" href="{{ url_for('login') }}">Log in</a>
                         <a class="button button-primary button-compact" href="{{ url_for('register') }}">Get started</a>
                     </div>
                 {% elif access_state == 2 %}
-                    <span class="tier-pill tier-preview">Signed In · Standard Preview</span>
                     <div class="workouts-tier-actions">
                         {% if current_user['approved'] %}
                             <a class="button button-primary button-compact" href="{{ url_for('trainee_purchase') }}">Unlock full details</a>
@@ -65,9 +63,6 @@
                         {% endif %}
                     </div>
                 {% else %}
-                    <span class="tier-pill tier-member">
-                        {{ 'Administrator · Full Access' if is_admin else 'Active Membership · Full Access' }}
-                    </span>
                     <div class="workouts-tier-actions">
                         {% if is_admin %}
                             <a class="button button-secondary button-compact" href="{{ url_for('trainee_profile', section='workout-assignments') }}">Manage schedule</a>

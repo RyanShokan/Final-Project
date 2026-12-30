@@ -90,6 +90,9 @@
     {% endif %}
 {%- endmacro %}
 
+{% if nav.show_role_badge %}
+    <p class="admin-note">Signed in as admin</p>
+{% endif %}
 <header class="site-header" data-page="{{ nav.page_id }}">
     <div class="site-header-inner">
         <a class="header-brand" href="{{ nav.brand_href }}" aria-label="FITTAU Home">
@@ -127,11 +130,8 @@
                 <span class="theme-icon-moon">{{ nav_icon('moon') }}</span>
                 <span class="theme-icon-sun">{{ nav_icon('sun') }}</span>
             </button>
-            {% if nav.action_items or nav.show_role_badge or current_user %}
+            {% if nav.action_items or current_user %}
             <nav class="header-actions" aria-label="Account">
-                {% if nav.show_role_badge %}
-                    <span class="role-badge" aria-label="Administrator account">{{ nav.role_label }}</span>
-                {% endif %}
                 {% for item in nav.action_items if not (current_user and item.id == 'logout') %}
                     {% if item.method == 'post' %}
                         <form class="header-logout-form" method="post" action="{{ item.href }}">

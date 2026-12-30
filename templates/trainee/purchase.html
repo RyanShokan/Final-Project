@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>Membership | Fittau</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=96) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=103) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
 </head>
@@ -31,7 +31,6 @@
 
             <div class="workouts-tier-panel">
                 {% if is_admin %}
-                    <span class="tier-pill tier-member">Administrator Preview</span>
                     <div class="workouts-tier-actions">
                         <a class="button button-primary button-compact" href="{{ url_for('trainee_profile', section='membership-plans') }}">Edit plan prices</a>
                     </div>
