@@ -7,3 +7,6 @@ appa:  "Touch of Class winner Malcolm Macy riding Andalusian mare Rosalita" by M
 Changes: horse cut out, rider removed, coat recoloured, saddle and mane added, legs and tail redrawn, animated.
 Movement: read from Eadweard Muybridge, Animal Locomotion plate 628, "Gallop, bay horse Daisy", 1880s.
 Smithsonian Institution Archives, SIA-2004-47553, CC0.
+
+intro-horse.webp (static/images, opening of the home page): the same photo as anglo, by Ross Elliott, CC BY 2.0.
+Changes: cut out, recoloured white, saddle and mane added, legs and tail redrawn, animated.
