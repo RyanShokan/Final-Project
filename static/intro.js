@@ -1,8 +1,8 @@
-// First visit to the home page: the site lies in a light mist, one white horse canters across it, the mist
-// clears behind the horse, and it turns into the crest. About 1.7 seconds, once per browser.
+// The home page, once each time the website is opened: the site lies in a light mist, one white horse canters across it, the mist
+// clears behind the horse, and it turns into the crest. About 1.7 seconds.
 // Loaded in the <head> of the home page, without defer, so the mist is there from the first moment.
 (() => {
-    const SEEN_KEY = "fittau-intro-seen"; // localStorage
+    const SEEN_KEY = "fittau-intro-seen"; // sessionStorage: a new tab or window plays it again, a reload does not
     const LOAD_LIMIT = 1500;              // slow network: the mist clears without waiting any longer
     const RUN = 1080;                     // milliseconds from the left edge to the crest
     const STRIDE = 540;                   // milliseconds for one stride (24 moments, 6 x 4 in the picture)
@@ -11,9 +11,9 @@
 
     const store = (action, value) => {
         try {
-            return localStorage[`${action}Item`](SEEN_KEY, value);
+            return sessionStorage[`${action}Item`](SEEN_KEY, value);
         } catch {
-            return "blocked"; // Without storage it would play on every visit, so it does not play at all.
+            return "blocked"; // Without storage it would play on every page load, so it does not play at all.
         }
     };
 
@@ -62,12 +62,15 @@
 
     const animations = [];
     let over = false;
+    let started = false;
     function end() {
         if (over) {
             return;
         }
         over = true;
-        store("set", "1");
+        if (started) { // Skipped before the horse came: it can still play next time.
+            store("set", "1");
+        }
         STOPPERS.forEach((name) => window.removeEventListener(name, skip, true));
         animations.forEach((animation) => animation.cancel()); // Everything returns to the page's own style.
         layer.remove();
@@ -91,6 +94,7 @@
         if (over) {
             return;
         }
+        started = true;
         const W = window.innerWidth;
         const H = window.innerHeight;
         const crest = document.querySelector(".hero-art");

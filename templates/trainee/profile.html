@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#2D1445">
     <title>{{ (active_section_meta.short_label ~ ' · Admin Console | Fittau') if (is_admin and active_section_meta) else ('Admin Console | Fittau' if is_admin else 'Profile | Fittau') }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=103) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=113) }}">
     <script src="{{ url_for('static', filename='theme.js', v=3) }}"></script>
     <script src="{{ url_for('static', filename='page-transition.js', v=7) }}" defer></script>
 </head>
@@ -122,7 +122,7 @@
                     </div>
 
                     {% if admin_data.pending_users %}
-                        <div class="admin-list">
+                        <div class="admin-list" data-search="Name, ID, email or phone">
                             {% for pending in admin_data.pending_users %}
                                 <article class="admin-item">
                                     <div class="admin-item-main">
@@ -255,7 +255,7 @@
                     <div class="admin-subblock">
                         <h3>Active trainers</h3>
                         {% if admin_data.active_trainers %}
-                            <div class="admin-list">
+                            <div class="admin-list" data-search="Name, ID, phone or certification">
                                 {% for trainer in admin_data.active_trainers %}
                                     <article class="admin-item admin-item-stacked">
                                         <div class="admin-item-top">
@@ -278,20 +278,6 @@
                                                         <dt>Birthdate</dt>
                                                         <dd>{{ trainer.birthdate }}</dd>
                                                     </div>
-                                                    <div>
-                                                        <dt>Certifications</dt>
-                                                        <dd>
-                                                            {% if trainer.certifications %}
-                                                                <span class="cert-pill-list">
-                                                                    {% for cert in trainer.certifications %}
-                                                                        <span class="cert-pill">{{ cert.name }}</span>
-                                                                    {% endfor %}
-                                                                </span>
-                                                            {% else %}
-                                                                Regular workouts only
-                                                            {% endif %}
-                                                        </dd>
-                                                    </div>
                                                 </dl>
                                             </div>
                                             <div class="admin-item-actions">
@@ -300,6 +286,15 @@
                                                     <button class="button button-danger button-compact" type="submit">Remove trainer</button>
                                                 </form>
                                             </div>
+                                        </div>
+
+                                        <div class="trainer-certs">
+                                            <span class="trainer-certs-label">Certifications</span>
+                                            {% for cert in trainer.certifications %}
+                                                <span class="cert-pill">{{ cert.name }}</span>
+                                            {% else %}
+                                                <span class="field-hint">Regular workouts only</span>
+                                            {% endfor %}
                                         </div>
 
                                         {% if admin_data.special_trainings %}
@@ -337,7 +332,7 @@
                     {% if admin_data.removed_trainers %}
                         <div class="admin-subblock">
                             <h3>Removed trainers (history preserved)</h3>
-                            <div class="admin-list">
+                            <div class="admin-list" data-search="Name, ID or phone">
                                 {% for trainer in admin_data.removed_trainers %}
                                     <article class="admin-item admin-item-muted">
                                         <div class="admin-item-main">
@@ -457,7 +452,7 @@
                     <div class="admin-subblock">
                         <h3>Upcoming assigned workouts</h3>
                         {% if admin_data.upcoming_workouts %}
-                            <div class="admin-list">
+                            <div class="admin-list" data-search="Day, date, trainer or workout">
                                 {% for workout in admin_data.upcoming_workouts %}
                                     <article class="admin-item">
                                         <div class="admin-item-main">
@@ -557,7 +552,7 @@
                     <div class="admin-subblock">
                         <h3>Manage existing special trainings</h3>
                         {% if admin_data.special_trainings %}
-                            <div class="admin-list">
+                            <div class="admin-list" data-search="Training name">
                                 {% for training in admin_data.special_trainings %}
                                     <article class="admin-item admin-item-stacked">
                                         <div class="admin-item-title-row">
@@ -688,6 +683,8 @@
                 </section>
                 {% endif %}
             </div>
+
+            <script src="{{ url_for('static', filename='admin-lists.js', v=1) }}"></script>
 
             <script>
                 (() => {

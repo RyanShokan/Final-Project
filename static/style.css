@@ -6459,19 +6459,20 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
         gap: 4px;
     }
 
-    /* The Admin Console has more than five buttons, so they sit in two rows of equal columns. */
-    .site-header .header-nav:has(.nav-btn:nth-child(6)) {
-        display: grid;
-        grid-template-columns: repeat(4, auto);
+    /* The Admin Console has more than five buttons. They stay on one row: the logo and the horse take
+       only the room they need, and the buttons are a little closer together. */
+    .site-header .site-header-inner:has(.nav-btn:nth-child(6)) {
+        grid-template-columns: auto 1fr auto;
     }
 
-    .site-header .header-nav:has(.nav-btn:nth-child(9)) {
-        grid-template-columns: repeat(5, auto);
+    .site-header .header-nav:has(.nav-btn:nth-child(6)) {
+        gap: 2px;
     }
 
     .site-header .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
-        min-height: 42px;
-        padding-inline: 14px;
+        gap: 7px;
+        padding-inline: 11px;
+        font-size: .95rem;
     }
 
     /* The menu hangs from the bar itself, so it stays just below it at every bar height. */
@@ -6481,8 +6482,8 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
     }
 
     .site-header .account-menu:has(.account-horse) {
-        --horse-width: 144px;
-        --horse-height: 90px;
+        --horse-width: 166px;
+        --horse-height: 104px;
     }
 
     .site-header .account-horse {
@@ -6608,6 +6609,35 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
     }
 }
 
+/* Admin Console on smaller laptops and tablets: the icon sits above a short name, so one row is enough. */
+@media screen and (min-width: 761px) and (max-width: 1600px) {
+    .site-header .header-nav:has(.nav-btn:nth-child(9)) .nav-label { display: none; }
+    .site-header .header-nav:has(.nav-btn:nth-child(9)) .nav-label-short { display: inline; }
+    .site-header .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        gap: 6px;
+        padding-inline: 8px;
+        font-size: .92rem;
+    }
+}
+
+@media screen and (min-width: 761px) and (max-width: 1430px) {
+    .site-header .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        flex-direction: column;
+        gap: 5px;
+        min-height: 52px;
+        padding: 6px 9px;
+        border-radius: 18px;
+        font-size: .84rem;
+    }
+}
+
+@media screen and (min-width: 761px) and (max-width: 1060px) {
+    .site-header .header-nav:has(.nav-btn:nth-child(6)) .nav-btn {
+        padding-inline: 5px;
+        font-size: .8rem;
+    }
+}
+
 /* Phones: the page buttons move from the top bar to a floating glass bar at the bottom of the screen,
    and the top bar becomes a matching one.
    The second condition is a phone held sideways. */
@@ -6694,8 +6724,8 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
     }
 
     .site-header .account-menu:has(.account-horse) {
-        --horse-width: 108px;
-        --horse-height: 64px;
+        --horse-width: 122px;
+        --horse-height: 74px;
     }
 
     .site-header .account-horse {
@@ -6850,7 +6880,7 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
     }
 
     .site-header .account-menu:has(.account-horse) {
-        --horse-width: 92px;
+        --horse-width: 102px;
     }
 }
 
@@ -7915,3 +7945,192 @@ a.popular-month:is(:hover, :focus-visible) .popular-horse {
 @media (max-width: 760px) {
     .admin-note { top: 80px; height: 18px; font-size: .74rem; line-height: 18px; }
 }
+
+/* ===== 11. Labels: "4 reports", "0 pending", "Active", "Read-only" =====
+   One soft purple label on every page; the colour of the dot tells the status.
+   The workout cards (.scene-workouts) show theirs as plain text, so they are left out. */
+:root {
+    --cd-label: rgba(85, 36, 138, .1);
+    --cd-label-ink: #4A2280;
+    --cd-good: #2E9462;
+    --cd-wait: #C98A12;
+    --cd-stop: #C23A5B;
+}
+.dark-mode {
+    --cd-label: rgba(222, 198, 250, .17);
+    --cd-label-ink: #F1E6FC;
+    --cd-good: #6FDCA4;
+    --cd-wait: #FFD071;
+    --cd-stop: #FF93AB;
+}
+:root:root:root body:not(.scene-home, .scene-workouts) main :is(.readonly-pill, .status-badge, .cert-pill, .workout-kind-pill, .plan-savings-pill) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--cd-label);
+    box-shadow: none;
+    color: var(--cd-label-ink);
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.25;
+    text-transform: none;
+}
+:root:root:root body:not(.scene-home, .scene-workouts) main .status-badge::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--dot, currentColor);
+}
+:is(.status-approved, .status-active) { --dot: var(--cd-good); }
+.status-pending { --dot: var(--cd-wait); }
+:is(.status-inactive, .status-expired) { --dot: var(--cd-stop); }
+
+/* ===== 12. Admin Console: the five numbers are glass like the cards, and the open one is purple like the main buttons ===== */
+@media (min-width: 761px) {
+    .admin-summary-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 16px); }
+    :root:root:root body:not(.scene-home) main .admin-summary-bar .summary-chip {
+        gap: 6px;
+        padding: 16px 20px;
+        border: 1px solid var(--cd-line);
+        border-radius: 22px;
+        background: var(--cd-body);
+        box-shadow: 0 1px 2px rgba(45, 20, 69, .08), 0 12px 24px -14px rgba(67, 34, 100, .34);
+        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(16px);
+        color: var(--cd-ink);
+    }
+    :root:root:root body:not(.scene-home) main .admin-summary-bar .summary-chip-value {
+        color: var(--cd-accent);
+        font-variant-numeric: lining-nums;
+    }
+    :root:root:root body:not(.scene-home) main .admin-summary-bar .summary-chip-label { color: var(--cd-soft); }
+    :root:root:root body:not(.scene-home) main .admin-summary-bar .summary-chip:hover { border-color: var(--cd-accent); background: var(--cd-solid); }
+    :root:root:root body:not(.scene-home) main .admin-summary-bar .summary-chip.is-active { border-color: transparent; background: var(--cd-main); }
+    :root:root:root body:not(.scene-home) main .admin-summary-bar .summary-chip.is-active :is(.summary-chip-value, .summary-chip-label) { color: #FFFFFF; }
+    :root:root:root body:not(.scene-home) main .admin-summary-bar .summary-chip:focus-visible { outline: 3px solid var(--cd-accent); outline-offset: 3px; }
+    /* the circle with initials, for users who have not chosen a horse */
+    .site-header .account-avatar:not(.has-horse) { width: 60px; height: 60px; font-size: 1.3rem; }
+}
+@media (max-width: 760px) {
+    :root:root:root body:not(.scene-home, .scene-workouts) main :is(.readonly-pill, .status-badge, .cert-pill, .workout-kind-pill, .plan-savings-pill) { gap: 6px; padding: 5px 10px; font-size: .72rem; }
+}
+
+/* At night the tiles are a deep purple, darker than the wall behind them, with a gold edge and a soft violet glow. */
+@media (min-width: 761px) {
+    :root:root:root.dark-mode body:not(.scene-home) main .admin-summary-bar .summary-chip {
+        border: 1.5px solid rgba(240, 216, 150, .85);
+        background: linear-gradient(160deg, #34184F, #210D35);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 24px 3px rgba(196, 150, 255, .5);
+    }
+    :root:root:root.dark-mode body:not(.scene-home) main .admin-summary-bar .summary-chip-label { color: #FFFFFF; }
+    :root:root:root.dark-mode body:not(.scene-home) main .admin-summary-bar .summary-chip:hover {
+        border-color: #FBE6AC;
+        background: linear-gradient(160deg, #452266, #2E1448);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 32px 6px rgba(204, 160, 255, .64);
+    }
+    /* the open section: gold, so it stands out from the purple ones */
+    :root:root:root.dark-mode body:not(.scene-home) main .admin-summary-bar .summary-chip.is-active {
+        border-color: transparent;
+        background: linear-gradient(160deg, #FBE9B8, #E3C478);
+        box-shadow: 0 0 30px 4px rgba(251, 222, 150, .46), 0 10px 22px -10px rgba(8, 2, 16, .7);
+    }
+    :root:root:root.dark-mode body:not(.scene-home) main .admin-summary-bar .summary-chip.is-active :is(.summary-chip-value, .summary-chip-label) { color: #35194F; }
+    /* "Change password" lies on the portraits */
+    :root:root:root.dark-mode body:not(.scene-home) main .admin-intro-actions .button-secondary {
+        background: #2A1242;
+        box-shadow: inset 0 0 0 1.5px rgba(240, 216, 150, .85), 0 0 20px 2px rgba(196, 150, 255, .45);
+    }
+    :root:root:root.dark-mode body:not(.scene-home) main .admin-intro-actions .button-secondary:hover { background: #3C1D5A; }
+}
+@media (max-width: 760px) {
+    :root:root:root.dark-mode body main:has(> .admin-intro) .admin-summary-bar .summary-chip .summary-chip-value {
+        background: linear-gradient(160deg, #34184F, #210D35);
+        box-shadow: inset 0 0 0 1.5px rgba(240, 216, 150, .8), 0 0 14px 1px rgba(196, 150, 255, .45);
+        color: #FBE6AC;
+    }
+}
+
+/* ===== 13. Night: the navigation bar is dark glass. No lines: a white and gold glow melts into the violet one, over a light shadow ===== */
+.dark-mode .site-header {
+    --bar-glass:
+        linear-gradient(180deg, rgba(255, 255, 255, .15) 0%, rgba(255, 255, 255, .03) 42%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .06) 100%),
+        linear-gradient(105deg, rgba(40, 17, 64, .8) 0%, rgba(58, 28, 88, .7) 55%, rgba(38, 16, 61, .8) 100%);
+    --bar-blur: blur(14px) saturate(1.6) brightness(.8);
+    --bar-edge: rgba(255, 255, 255, .13);
+    --bar-shadow:
+        inset 0 0 18px rgba(226, 204, 255, .14),
+        0 0 12px rgba(255, 255, 255, .12),
+        0 0 24px rgba(251, 222, 150, .17),
+        0 0 40px rgba(196, 150, 255, .25),
+        0 12px 24px rgba(12, 3, 24, .34);
+    --bar-text: #FFFFFF;
+    --bar-active-bg: rgba(255, 255, 255, .17);
+    --bar-hover-bg: rgba(255, 255, 255, .1);
+}
+@media screen and (min-width: 761px) {
+    .dark-mode .site-header::before { box-shadow: var(--bar-shadow); }
+}
+
+/* Day: the same gentle glow, in purple */
+html:not(.dark-mode) .site-header {
+    --bar-glow: 0 0 12px rgba(150, 96, 214, .2), 0 0 26px rgba(130, 72, 200, .2), 0 0 42px rgba(150, 96, 214, .16);
+}
+@media screen and (min-width: 761px) {
+    html:not(.dark-mode) .site-header::before { box-shadow: var(--bar-glow), 0 10px 22px rgba(45, 20, 69, .12); }
+}
+@media screen and (max-width: 760px), screen and (max-width: 980px) and (max-height: 500px) and (pointer: coarse) {
+    html:not(.dark-mode) .site-header::before,
+    html:not(.dark-mode) .site-header .header-nav { box-shadow: var(--bar-shadow), var(--bar-glow); }
+}
+
+/* ===== Workout level icons =====
+   Five small horseshoes; the last one reached becomes a horse in the gait of that level (static/images/levels/). */
+.difficulty-badge {
+    --lv-gold: linear-gradient(160deg, #E9C96A, #B98A22 60%, #96690F);
+    --lv-soft: linear-gradient(160deg, #8B62B0, #54307D);
+    --lv-off: rgba(92, 62, 122, .3);
+}
+.dark-mode .difficulty-badge {
+    --lv-gold: linear-gradient(160deg, #FFEFB8, #E9C364 60%, #C99A38);
+    --lv-soft: linear-gradient(160deg, #E9DAF8, #B994DC);
+    --lv-off: rgba(255, 255, 255, .34);
+}
+:root:root:root .difficulty-pips { flex: none; align-items: flex-end; align-self: center; gap: 3px; margin-block: -10px; }
+:root:root:root .difficulty-pip {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 1C-.3 4.6 .6 9.4 5 9.4S10.3 4.6 8.5 1L6.3 .6C7.3 3.8 7 6.6 5 6.6S2.7 3.8 3.7 .6Z'/%3E%3C/svg%3E");
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 0;
+    background: var(--lv-off);
+    box-shadow: none;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+:root:root:root .difficulty-pip.is-filled { background: var(--lv-gold); }
+:root:root:root .difficulty-pip.is-soft { background: var(--lv-soft); }
+.difficulty-pip:nth-child(1) { --horse: url("images/levels/level-1.webp"); --horse-width: 36px; }
+.difficulty-pip:nth-child(2) { --horse: url("images/levels/level-2.webp"); --horse-width: 29px; }
+.difficulty-pip:nth-child(3) { --horse: url("images/levels/level-3.webp"); --horse-width: 39px; }
+.difficulty-pip:nth-child(4) { --horse: url("images/levels/level-4.webp"); --horse-width: 39px; }
+.difficulty-pip:nth-child(5) { --horse: url("images/levels/level-5.webp"); --horse-width: 28px; }
+:root:root:root .difficulty-pip:is(.is-filled, .is-soft):not(:has(+ :is(.is-filled, .is-soft))) { --icon: var(--horse); width: var(--horse-width); height: 23px; }
+
+/* ===== Admin lists: search, 5 rows until "Expand more" is pressed, and a trainer's certifications in one row ===== */
+.admin-list > [hidden],
+.admin-more[hidden],
+.admin-list + .empty-purchase-note:empty { display: none !important; }
+.admin-more { display: flex; margin: 16px auto 0; }
+.admin-search { display: flex; gap: 10px; max-width: 460px; margin: 0 0 16px; }
+.admin-search input { flex: 1; min-width: 0; font: inherit; }
+:root:root:root body:not(.scene-home) .profile-card .admin-search :is(input[type="search"], .button) { min-height: 46px; }
+:root:root:root body:not(.scene-home) .profile-card .admin-search input[type="search"] { border-radius: 999px; }
+:root:root:root .admin-search .button { width: auto; display: inline-flex; align-items: center; gap: 8px; flex: none; cursor: pointer; font-family: inherit; }
+.trainer-certs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trainer-certs-label { margin-right: 4px; color: var(--muted); font-size: .78rem; font-weight: 650; }
